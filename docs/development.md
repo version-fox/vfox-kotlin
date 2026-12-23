@@ -53,8 +53,8 @@ vfox loads `metadata.lua`, calls a hook when a command needs it, and puts
   release lines at the top of the page, such as `2.4`, are skipped. A failed
   request raises `get Kotlin releases failed: HTTP <status>` (or the connection
   error) instead of returning an empty list, so `vfox search` and `latest` say
-  why no versions are listed. A page that parses to no releases returns an
-  empty list.
+  why no versions are listed. If the page contains no `X.Y.Z` release,
+  `Available` raises an error naming the page. vfox does not cache the failure.
 - `PreInstall` formats `lib/util.lua`'s URL with the version twice. It sends a
   HEAD request and raises `Current version information not detected.` unless
   the answer is 200. For a version at or above 1.9.0-RC it GETs `<url>.sha256`
@@ -66,8 +66,9 @@ vfox loads `metadata.lua`, calls a hook when a command needs it, and puts
   version. `vfox use kotlin@latest` resolves it the same way but does not install
   it. `PreInstall` receives `latest` unchanged only from commands such as
   `vfox install --all` (with `kotlin = "latest"` in `.vfox.toml`) and
-  `vfox exec kotlin@latest`; in those cases, an empty list raises
-  `No Kotlin release is listed, so latest cannot be resolved.`
+  `vfox exec kotlin@latest`; in those cases, it calls `Available` and propagates
+  any release page error. A page without an `X.Y.Z` release raises
+  `get Kotlin releases failed: no release in https://kotlinlang.org/docs/releases.html`.
   For Kotlin/Native, `PreInstall` sends a HEAD request to the platform-specific
   URL from `lib/util.lua`. A 404 leaves out `kotlinc-native` but still lets vfox
   install the compiler. On 200, the hook fetches the archive's `.sha256` file

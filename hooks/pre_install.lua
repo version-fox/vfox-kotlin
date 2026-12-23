@@ -66,11 +66,7 @@ function PLUGIN:PreInstall(ctx)
     -- install and use resolve latest before PreInstall; only exec and
     -- install --all pass it through.
     if version == "latest" then
-        local lists = self:Available({})
-        if #lists == 0 then
-            error("No Kotlin release is listed, so latest cannot be resolved.")
-        end
-        version = lists[1].version
+        version = self:Available({})[1].version
     end
     local url = util.DownloadURL:format(version, version)
     local resp, err = http.head({

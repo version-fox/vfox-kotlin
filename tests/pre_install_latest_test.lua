@@ -17,8 +17,14 @@ local test = require("vfox.test")
 -- `latest` resolves through Available. When the releases page cannot be read, or lists no release,
 -- PreInstall must stop with a message that says so, not index a list that is not there.
 local mode = "unavailable"
+local requests = 0
 local plugin = test.load({
     http = function(request)
+        requests = requests + 1
+        assert(
+            request.url == "https://kotlinlang.org/docs/releases.html#release-details",
+            "a release page failure must stop latest before any archive or checksum request: " .. request.url
+        )
         if mode == "unavailable" then
             return { status_code = 503, body = "unavailable" }
         end
@@ -35,7 +41,20 @@ assert(not tostring(err):find("attempt to index", 1, true), "latest must not ind
 mode = "empty"
 ok, err = pcall(plugin.PreInstall, plugin, { version = "latest" })
 assert(not ok, "latest must fail when no release is listed")
-assert(tostring(err):find("No Kotlin release is listed", 1, true), "unexpected error: " .. tostring(err))
+assert(
+    tostring(err):find("get Kotlin releases failed: no release in https://kotlinlang.org/docs/releases.html", 1, true),
+    "unexpected error: " .. tostring(err)
+)
 assert(not tostring(err):find("attempt to index", 1, true), "latest must not index an empty list: " .. tostring(err))
 
-print("PASS: latest reports a releases page that cannot be read or lists no release")
+-- This checks hook retries only; CLI cache recovery requires a separate integration probe.
+local requestsBeforeRetry = requests
+ok, err = pcall(plugin.PreInstall, plugin, { version = "latest" })
+assert(not ok, "a repeated latest request must still report the empty release page")
+assert(requests == requestsBeforeRetry + 1, "latest must fetch the release page again after a failure")
+assert(
+    tostring(err):find("get Kotlin releases failed: no release in https://kotlinlang.org/docs/releases.html", 1, true),
+    "unexpected retry error: " .. tostring(err)
+)
+
+print("PASS: latest reports release page failures and fetches again on retry")
