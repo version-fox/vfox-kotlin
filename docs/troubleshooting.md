@@ -21,6 +21,13 @@ later, so upgrade and reinstall the release. A release without a native archive
 for your host installs `kotlinc` only; see [versions.md](versions.md#kotlinnative)
 for the archive names and which releases have one.
 
+## `Kotlin/Native request failed`
+
+The plugin could not check the native archive or fetch its `.sha256` file.
+Check the URL and status or connection error in the message, then retry
+when the host is reachable. A 404 still allows installation without the
+missing file.
+
 ## `java: command not found` when running kotlinc
 
 `kotlinc` and `kotlin` are JVM launchers; the plugin does not install Java.

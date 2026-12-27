@@ -60,11 +60,13 @@ vfox 加载 `metadata.lua`，在命令需要时调用 hook，并把 `PLUGIN` 和
    因此 `PreInstall` 收到的是具体版本。`vfox use kotlin@latest` 也以相同方式解析，但不会安装。
    只有 `vfox install --all`（`.vfox.toml` 中指定 `kotlin = "latest"`）和
    `vfox exec kotlin@latest` 等命令会把 `latest` 原样传给 `PreInstall`；此时空列表会抛出
-   `No Kotlin release is listed, so latest cannot be resolved.`。它还会探测
-  `lib/util.lua` 中按平台生成的 Kotlin/Native 资源；
-  HEAD 请求成功时，该归档包会作为 `addition` 返回（JetBrains 发布 `.sha256` 时也一并
-  返回），由 vfox 作为第二个包下载并解压。缺少原生资源只会使 `kotlinc-native` 不可用，
-  编译器仍会正常安装。
+   `No Kotlin release is listed, so latest cannot be resolved.`。
+   对于 Kotlin/Native，`PreInstall` 向 `lib/util.lua` 根据当前平台生成的 URL 发送 HEAD 请求。
+   如果返回 404，vfox 仍会安装编译器，但不安装 `kotlinc-native`。如果返回 200，
+   `PreInstall` 会获取归档包的 `.sha256` 文件，并在 `addition` 中返回归档包，供 vfox 下载和解压。
+   如果 `.sha256` 请求返回 404，或返回 200 但响应体为空，`PreInstall` 仍会返回归档包，但不附带校验和。
+   这两个请求中的任何一个出现传输错误或返回 200 和 404 以外的 HTTP 状态码时，
+   `PreInstall` 都会抛出 `Kotlin/Native request failed for <url>: <cause>`。
 - `EnvKeys` 返回 `{ key = "PATH", value = ctx.path .. "/bin" }`，并为 `ctx.sdkInfo` 中
   每个非主包再返回一条 PATH 记录。vfox 会去掉归档包顶层的 `kotlinc` 目录，因此启动
   脚本直接位于 `<sdk>/bin`，而 Kotlin/Native 附加包的 `bin` 中有 `kotlinc-native`、
