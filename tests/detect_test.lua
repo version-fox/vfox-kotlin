@@ -88,6 +88,17 @@ local system = "/usr/share/kotlinc"
 add_compiler(sdkman, "2.0.0")
 add_compiler(system, "1.9.24")
 
+-- Homebrew puts wrappers in the keg's bin and the compiler under libexec.
+local opt = "/home/test/.linuxbrew/opt"
+local keg = opt .. "/kotlin"
+add_child(opt, "kotlin")
+files[keg .. "/bin/kotlinc"] = "#!/bin/sh\n"
+add_compiler(keg .. "/libexec", "2.5.0")
+
+-- A compiler private to a different formula is not a Kotlin installation.
+add_child(opt, "other-tool")
+add_compiler(opt .. "/other-tool/libexec", "2.4.0")
+
 -- build.txt parsing: release, EAP and malformed values.
 assert(detect.version_from_build("1.9.0-release-358") == "1.9.0")
 assert(detect.version_from_build("2.1.0-Beta2") == "2.1.0")
@@ -113,7 +124,14 @@ assert(by_path[sdkman].note == "installed by SDKMAN")
 assert(by_path[system] ~= nil, "system compiler was not detected")
 assert(by_path[system].version == "1.9.24")
 assert(by_path[system].note == "system Kotlin compiler")
+local brew = by_path[keg .. "/libexec"]
+assert(brew ~= nil, "Linuxbrew compiler was not detected")
+assert(brew.version == "2.5.0")
+assert(brew.note == "installed by Linuxbrew")
+assert(by_path[keg] == nil, "the wrapper directory is not a compiler home")
+assert(by_path[opt .. "/other-tool/libexec"] == nil, "unrelated libexec was scanned")
 assert(found[1].version == "1.9.24", "results must be sorted by version")
 assert(found[2].version == "2.0.0")
+assert(found[3].version == "2.5.0")
 
 print("PASS: Detect finds and sorts compilers on Linux")
