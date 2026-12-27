@@ -256,6 +256,12 @@ local function find_shallow(root, note, seen, out)
         if not is_vfox_managed(dir) and name:sub(1, 1) ~= "." then
             if detect.kotlin_home(dir) then
                 add_home(dir, note, seen, out)
+            elseif dir:match("/opt/kotlin$") then
+                -- The Homebrew formula keeps only wrappers in the keg's bin.
+                local compiler = detect.join(dir, "libexec")
+                if detect.kotlin_home(compiler) then
+                    add_home(compiler, note, seen, out)
+                end
             end
         end
     end

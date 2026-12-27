@@ -38,6 +38,10 @@ link, leaving the compiler where it is.
 Paths under a `.vfox` directory, where vfox keeps its installs, are never
 offered, so a compiler vfox already installed is not detected again.
 
+Unreleased: for Homebrew and Linuxbrew, detection now finds the compiler
+in `opt/kotlin/libexec`. The keg's own `bin` contains only wrappers, so
+release 0.1.5 skips this installation.
+
 ## Version names
 
 A found compiler is named the way `vfox install` names it: the version in its

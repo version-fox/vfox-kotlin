@@ -31,6 +31,9 @@ vfox link --detect -y kotlin
 
 路径中含有 `.vfox` 目录（vfox 保存安装内容的地方）的编译器永远不会被提供，因此已由 vfox 安装的编译器不会被重复检测。
 
+未发布：Homebrew 和 Linuxbrew 把编译器放在 `opt/kotlin/libexec` 下，外层的
+`bin` 目录里只有包装脚本。0.1.5 会跳过这种安装。
+
 ## 版本命名
 
 找到的编译器按 `vfox install` 的方式命名：取自 `build.txt` 的版本，例如 `1.9.0`
