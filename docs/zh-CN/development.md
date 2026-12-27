@@ -40,7 +40,10 @@ vfox 加载 `metadata.lua`，在命令需要时调用 hook，并把 `PLUGIN` 和
 | --- | --- |
 | `vfox search kotlin` | `Available` |
 | `vfox install kotlin@2.0.0` | `PreInstall`；随后 vfox 下载、校验并解压 |
+| `vfox install kotlin@latest` | `Available`；vfox 先取第一项，再把该版本传给 `PreInstall` |
 | `vfox use kotlin@2.0.0` | `PreUse`（空操作），然后 `EnvKeys` |
+| `vfox use kotlin@latest` | `Available`；vfox 先取第一项但不安装；然后 `PreUse` 和 `EnvKeys` |
+| 带 `latest` 的 `vfox install --all` 或 `vfox exec` | `PreInstall` 收到 `latest`，再通过 `Available` 解析 |
 | `vfox link --detect kotlin` | `Detect` 返回本机已有的编译器 |
 | shell hook | `EnvKeys` 应用于选中的版本 |
 
@@ -51,21 +54,27 @@ vfox 加载 `metadata.lua`，在命令需要时调用 hook，并把 `PLUGIN` 和
 - `PreInstall` 用版本号两次格式化 `lib/util.lua` 中的 URL。它发送 HEAD 请求，
   除非返回 200，否则抛出 `Current version information not detected.`。对 1.9.0-RC
   及以上的版本，它 GET `<url>.sha256` 并把内容作为 `sha256` 返回，失败时抛出
-  `Current version checksum not detected.`；否则不返回校验和。1.9.0-Beta 低于 1.9.0-RC，
-  且没有校验和文件。结果中的 `version`
-  是 vfox 安装时使用的名称，因此 `latest` 在这里被解析为具体版本；列表为空时，
-  `latest` 会抛出 `No Kotlin release is listed, so latest cannot be resolved.`。
-  对于 Kotlin/Native，`PreInstall` 向 `lib/util.lua` 根据当前平台生成的 URL 发送 HEAD 请求。
-  如果返回 404，vfox 仍会安装编译器，但不安装 `kotlinc-native`。如果返回 200，
-  `PreInstall` 会获取归档包的 `.sha256` 文件，并在 `addition` 中返回归档包，供 vfox 下载和解压。
-  如果 `.sha256` 请求返回 404，或返回 200 但响应体为空，`PreInstall` 仍会返回归档包，但不附带校验和。
-  这两个请求中的任何一个出现传输错误或返回 200 和 404 以外的 HTTP 状态码时，
-  `PreInstall` 都会抛出 `Kotlin/Native request failed for <url>: <cause>`。
+   `Current version checksum not detected.`；否则不返回校验和。1.9.0-Beta 低于 1.9.0-RC，
+   且没有校验和文件。结果中的 `version` 是 vfox 安装时使用的名称。对于
+   `vfox install kotlin@latest`，vfox 会在调用 `PreInstall` 前解析 `Available` 的第一项，
+   因此 `PreInstall` 收到的是具体版本。`vfox use kotlin@latest` 也以相同方式解析，但不会安装。
+   只有 `vfox install --all`（`.vfox.toml` 中指定 `kotlin = "latest"`）和
+   `vfox exec kotlin@latest` 等命令会把 `latest` 原样传给 `PreInstall`；此时空列表会抛出
+   `No Kotlin release is listed, so latest cannot be resolved.`。
+   对于 Kotlin/Native，`PreInstall` 向 `lib/util.lua` 根据当前平台生成的 URL 发送 HEAD 请求。
+   如果返回 404，vfox 仍会安装编译器，但不安装 `kotlinc-native`。如果返回 200，
+   `PreInstall` 会获取归档包的 `.sha256` 文件，并在 `addition` 中返回归档包，供 vfox 下载和解压。
+   如果 `.sha256` 请求返回 404，或返回 200 但响应体为空，`PreInstall` 仍会返回归档包，但不附带校验和。
+   这两个请求中的任何一个出现传输错误或返回 200 和 404 以外的 HTTP 状态码时，
+   `PreInstall` 都会抛出 `Kotlin/Native request failed for <url>: <cause>`。
 - `EnvKeys` 返回 `{ key = "PATH", value = ctx.path .. "/bin" }`，并为 `ctx.sdkInfo` 中
   每个非主包再返回一条 PATH 记录。vfox 会去掉归档包顶层的 `kotlinc` 目录，因此启动
   脚本直接位于 `<sdk>/bin`，而 Kotlin/Native 附加包的 `bin` 中有 `kotlinc-native`、
-  `konanc` 和 `klib`。vfox 以运行时目录名（`add-native-<version>`）作为附加包的键，
-  而不是 `PreInstall` 中发送的 `name`。
+   `konanc` 和 `klib`。在 vfox 1.1.1 中，`EnvKeys` 看到的附加包键是 `add-native`，
+   而 `PostInstall` 看到的是 `native`，即 `PreInstall` 返回的名称。其运行时目录名为
+   `add-native-<version>`。在 `main` 的构建版本上，这两个 hook 都会看到
+   `add-native` 和 `native` 两个键；[version-fox/vfox#1039](https://github.com/version-fox/vfox/issues/1039)
+   已由 [#1131](https://github.com/version-fox/vfox/pull/1131) 关闭，进入 1.1.2 里程碑。
 - `PreUse` 和 `PostInstall` 是空操作；vfox 无需插件帮助即可匹配已安装版本并应用
   `EnvKeys`。
 - `Detect` 扫描 SDKMAN、asdf、mise、Homebrew、IDE 自带目录、系统目录和 `KOTLIN_HOME`，

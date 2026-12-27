@@ -41,7 +41,10 @@ vfox loads `metadata.lua`, calls a hook when a command needs it, and puts
 | --- | --- |
 | `vfox search kotlin` | `Available` |
 | `vfox install kotlin@2.0.0` | `PreInstall`; vfox downloads, verifies and unpacks |
+| `vfox install kotlin@latest` | `Available`; vfox resolves the first entry before calling `PreInstall` with that version |
 | `vfox use kotlin@2.0.0` | `PreUse` (no-op), then `EnvKeys` |
+| `vfox use kotlin@latest` | `Available`; vfox resolves the first entry but does not install it; then `PreUse` and `EnvKeys` |
+| `vfox install --all` or `vfox exec` with `latest` | `PreInstall` receives `latest` and resolves it through `Available` |
 | `vfox link --detect kotlin` | `Detect` returns compilers already on the machine |
 | a shell hook | `EnvKeys` for the selected version |
 
@@ -57,9 +60,13 @@ vfox loads `metadata.lua`, calls a hook when a command needs it, and puts
   the answer is 200. For a version at or above 1.9.0-RC it GETs `<url>.sha256`
   and returns its body as `sha256`, raising `Current version checksum not detected.`
   if that fails; otherwise it returns no checksum. 1.9.0-Beta is below 1.9.0-RC,
-  and JetBrains publishes no checksum for it. `version` in
-  the result is the name vfox installs under, which is why `latest` is resolved
-  to a concrete release here; when the list is empty, `latest` raises
+  and JetBrains publishes no checksum for it. `version` in the result is the name
+  vfox installs under. For `vfox install kotlin@latest`, vfox resolves the first
+  entry of `Available` before calling `PreInstall`, which receives that concrete
+  version. `vfox use kotlin@latest` resolves it the same way but does not install
+  it. `PreInstall` receives `latest` unchanged only from commands such as
+  `vfox install --all` (with `kotlin = "latest"` in `.vfox.toml`) and
+  `vfox exec kotlin@latest`; in those cases, an empty list raises
   `No Kotlin release is listed, so latest cannot be resolved.`
   For Kotlin/Native, `PreInstall` sends a HEAD request to the platform-specific
   URL from `lib/util.lua`. A 404 leaves out `kotlinc-native` but still lets vfox
@@ -73,9 +80,13 @@ vfox loads `metadata.lua`, calls a hook when a command needs it, and puts
   PATH entry for every non-main package in `ctx.sdkInfo`. vfox strips the
   top-level `kotlinc` directory of the archive, so the launchers sit directly
   in `<sdk>/bin`, and the Kotlin/Native addition's `bin` holds
-  `kotlinc-native`, `konanc` and `klib`. vfox keys additions by their runtime
-  directory name (`add-native-<version>`), not by the `name` sent in
-  `PreInstall`.
+  `kotlinc-native`, `konanc` and `klib`. In vfox 1.1.1, `EnvKeys` sees the addition
+  under `add-native`, while `PostInstall` sees it as `native`, the name returned
+  by `PreInstall`. Its runtime directory is named `add-native-<version>`. On a
+  build of `main`, both hooks see it under `add-native` and `native`;
+  [version-fox/vfox#1039](https://github.com/version-fox/vfox/issues/1039) was
+  closed by [#1131](https://github.com/version-fox/vfox/pull/1131) for the 1.1.2
+  milestone.
 - `PreUse` and `PostInstall` are no-ops; vfox matches an installed version and
   applies `EnvKeys` without help from the plugin.
 - `Detect` scans SDKMAN, asdf, mise, Homebrew, IDE bundles, the system
