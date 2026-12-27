@@ -79,9 +79,11 @@ vfox loads `metadata.lua`, calls a hook when a command needs it, and puts
   in `<sdk>/bin`, and the Kotlin/Native addition's `bin` holds
   `kotlinc-native`, `konanc` and `klib`. In vfox 1.1.1, `EnvKeys` sees the addition
   under `add-native`, while `PostInstall` sees it as `native`, the name returned
-  by `PreInstall`. Its runtime directory is named `add-native-<version>`. See
-  [version-fox/vfox#1039](https://github.com/version-fox/vfox/issues/1039) for
-  the proposal to expose one key per addition in every hook.
+  by `PreInstall`. Its runtime directory is named `add-native-<version>`. On a
+  build of `main`, both hooks see it under `add-native` and `native`;
+  [version-fox/vfox#1039](https://github.com/version-fox/vfox/issues/1039) was
+  closed by [#1131](https://github.com/version-fox/vfox/pull/1131) for the 1.1.2
+  milestone.
 - `PreUse` and `PostInstall` are no-ops; vfox matches an installed version and
   applies `EnvKeys` without help from the plugin.
 - `Detect` scans SDKMAN, asdf, mise, Homebrew, IDE bundles, the system

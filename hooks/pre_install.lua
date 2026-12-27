@@ -55,6 +55,8 @@ end
 function PLUGIN:PreInstall(ctx)
     local version = ctx.version
 
+    -- install and use resolve latest before PreInstall; only exec and
+    -- install --all pass it through.
     if version == "latest" then
         local lists = self:Available({})
         if #lists == 0 then

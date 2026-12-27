@@ -26,10 +26,12 @@ function PLUGIN:EnvKeys(ctx)
         },
     }
     -- PreInstall installs Kotlin/Native as an additional package when the
-    -- host has a prebuilt archive. vfox keys additions in sdkInfo by their
-    -- runtime directory name (add-native-<version>), so add the bin of every
-    -- non-main package; that is where kotlinc-native, konanc and klib live.
-    -- Linked and older installs have no such addition.
+    -- host has a prebuilt archive. How vfox names additions in sdkInfo depends
+    -- on the hook and version: vfox 1.1.1 shows it to EnvKeys as add-native
+    -- (its runtime directory is add-native-<version>), and main shows it under
+    -- both add-native and native. So add the bin of every non-main package;
+    -- that is where kotlinc-native, konanc and klib live. Linked and older
+    -- installs have no such addition.
     for name, sdk in pairs(ctx.sdkInfo or {}) do
         if name ~= "kotlin" and sdk.path ~= nil and sdk.path ~= "" then
             table.insert(result, {

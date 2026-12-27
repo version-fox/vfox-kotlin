@@ -70,8 +70,9 @@ vfox 加载 `metadata.lua`，在命令需要时调用 hook，并把 `PLUGIN` 和
   脚本直接位于 `<sdk>/bin`，而 Kotlin/Native 附加包的 `bin` 中有 `kotlinc-native`、
    `konanc` 和 `klib`。在 vfox 1.1.1 中，`EnvKeys` 看到的附加包键是 `add-native`，
    而 `PostInstall` 看到的是 `native`，即 `PreInstall` 返回的名称。其运行时目录名为
-   `add-native-<version>`。关于让所有 hook 都按每个附加包暴露同一个键的提议，参见
-   [version-fox/vfox#1039](https://github.com/version-fox/vfox/issues/1039)。
+   `add-native-<version>`。在 `main` 的构建版本上，这两个 hook 都会看到
+   `add-native` 和 `native` 两个键；[version-fox/vfox#1039](https://github.com/version-fox/vfox/issues/1039)
+   已由 [#1131](https://github.com/version-fox/vfox/pull/1131) 关闭，进入 1.1.2 里程碑。
 - `PreUse` 和 `PostInstall` 是空操作；vfox 无需插件帮助即可匹配已安装版本并应用
   `EnvKeys`。
 - `Detect` 扫描 SDKMAN、asdf、mise、Homebrew、IDE 自带目录、系统目录和 `KOTLIN_HOME`，
