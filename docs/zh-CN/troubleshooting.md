@@ -17,6 +17,11 @@ Kotlin/Native 是单独的发布资源，只有当 JetBrains 为主机提供预�
 需要 vfox 1.0.0 或更新版本，升级后请重新安装该版本。某个版本没有适合你主机的原生归档包时，
 只会安装 `kotlinc`；归档包名称和哪些版本有归档包，见[版本](versions.md#kotlinnative)。
 
+## `Kotlin/Native request failed`
+
+插件无法检查原生归档包或获取其 `.sha256` 文件。请查看消息中的 URL 和 HTTP 状态码或连接错误，
+待服务恢复后重试。如果服务器返回 404，插件仍会跳过缺失的文件并继续安装。
+
 ## 运行 kotlinc 时出现 `java: command not found`
 
 `kotlinc` 和 `kotlin` 是 JVM 启动脚本；本插件不安装 Java。请安装 Java 运行时

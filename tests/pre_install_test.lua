@@ -23,10 +23,14 @@ local releases = [[
 
 local requests = {}
 local sha256 = "0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef"
+local override = {}
 
 local function answer(request)
     table.insert(requests, request.url)
     local url = request.url
+    if override[url] then
+        return override[url]()
+    end
     if url:find("kotlinlang.org", 1, true) then
         return { status_code = 200, body = releases }
     end
@@ -186,5 +190,39 @@ local ok2, err2 = pcall(plugin.PreInstall, plugin, { version = "1.9.1" })
 assert(not ok2, "a missing checksum must raise an error")
 assert(tostring(err2):find("checksum", 1, true), "unexpected error: " .. tostring(err2))
 cases = cases + 1
+
+-- A failed probe must not look like an absent optional file. Stop on the
+-- failing request, before a checksum lookup or an unverified download.
+local archive = nativeUrlFor("2.0.0")
+local checksum = archive .. ".sha256"
+for _, url in ipairs({ archive, checksum }) do
+    for _, failure in ipairs({ "connection reset", 429, 503 }) do
+        override[url] = function()
+            if type(failure) == "string" then
+                return nil, failure
+            end
+            return { status_code = failure, body = "unavailable" }
+        end
+        requests = {}
+        local success, message = pcall(plugin.PreInstall, plugin, { version = "2.0.0" })
+        assert(not success, "expected an error for " .. url)
+        assert(tostring(message):find(url, 1, true), "missing URL in " .. tostring(message))
+        assert(tostring(message):find(tostring(failure), 1, true), "missing cause in " .. tostring(message))
+        assert(requests[#requests] == url, "unexpected request after failure")
+        cases = cases + 1
+    end
+    override[url] = nil
+end
+
+-- Older releases may have an archive but no published checksum.
+for _, status in ipairs({ 404, 200 }) do
+    override[checksum] = function()
+        return { status_code = status, body = status == 404 and "Not Found" or "" }
+    end
+    local native = plugin:PreInstall({ version = "2.0.0" }).addition[1]
+    assert(native.url == archive, "expected the native archive")
+    assert(native.sha256 == nil or native.sha256 == "", "expected no native checksum")
+    cases = cases + 1
+end
 
 print("PASS: " .. cases .. " PreInstall cases")

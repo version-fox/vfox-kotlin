@@ -15,6 +15,22 @@
 local util = require("util")
 local http = require("http")
 
+-- Only a 404 means an optional Kotlin/Native asset is absent. A failed
+-- request must not silently drop the compiler or skip verification.
+local function nativeAsset(request, url)
+    local resp, err = request({ url = url })
+    if err ~= nil then
+        error("Kotlin/Native request failed for " .. url .. ": " .. tostring(err))
+    end
+    if resp.status_code == 404 then
+        return nil
+    end
+    if resp.status_code ~= 200 then
+        error("Kotlin/Native request failed for " .. url .. ": HTTP " .. tostring(resp.status_code))
+    end
+    return resp
+end
+
 --- Build the additional package holding Kotlin/Native, when JetBrains
 --- publishes a prebuilt compiler for this host. vfox downloads and extracts
 --- it into `add-native-<version>` beside the main SDK, and EnvKeys puts its
@@ -24,13 +40,7 @@ local http = require("http")
 --- @return table|nil addition
 local function nativeAddition(version)
     local url = util:NativeDownloadURL(version, RUNTIME.osType, RUNTIME.archType)
-    if url == nil then
-        return nil
-    end
-    local resp, err = http.head({
-        url = url,
-    })
-    if err ~= nil or resp.status_code ~= 200 then
+    if url == nil or not nativeAsset(http.head, url) then
         return nil
     end
     local addition = {
@@ -39,10 +49,8 @@ local function nativeAddition(version)
         url = url,
     }
     -- Older releases have no native .sha256; verify when one is published.
-    local checksum, checksumErr = http.get({
-        url = url .. ".sha256",
-    })
-    if checksumErr == nil and checksum.status_code == 200 and checksum.body ~= "" then
+    local checksum = nativeAsset(http.get, url .. ".sha256")
+    if checksum and checksum.body ~= "" then
         addition.sha256 = checksum.body
     end
     return addition

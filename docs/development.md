@@ -60,12 +60,15 @@ vfox loads `metadata.lua`, calls a hook when a command needs it, and puts
   and JetBrains publishes no checksum for it. `version` in
   the result is the name vfox installs under, which is why `latest` is resolved
   to a concrete release here; when the list is empty, `latest` raises
-  `No Kotlin release is listed, so latest cannot be resolved.` It also probes
-  the per-platform Kotlin/Native asset from `lib/util.lua`; when the HEAD
-  request succeeds, the archive is returned in `addition` (with its own
-  `.sha256` when one exists), so vfox downloads and extracts it as a second
-  package. An absent native asset only leaves out `kotlinc-native`; the
-  compiler still installs.
+  `No Kotlin release is listed, so latest cannot be resolved.`
+  For Kotlin/Native, `PreInstall` sends a HEAD request to the platform-specific
+  URL from `lib/util.lua`. A 404 leaves out `kotlinc-native` but still lets vfox
+  install the compiler. On 200, the hook fetches the archive's `.sha256` file
+  and returns the archive in `addition` for vfox to download and extract.
+  If the `.sha256` request returns a 404 or a 200 with an empty body, the hook
+  returns the archive without a checksum. A transport error or any status
+  other than 200 or 404 on either request raises
+  `Kotlin/Native request failed for <url>: <cause>`.
 - `EnvKeys` returns `{ key = "PATH", value = ctx.path .. "/bin" }` and one more
   PATH entry for every non-main package in `ctx.sdkInfo`. vfox strips the
   top-level `kotlinc` directory of the archive, so the launchers sit directly
