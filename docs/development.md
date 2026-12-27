@@ -43,7 +43,7 @@ vfox loads `metadata.lua`, calls a hook when a command needs it, and puts
 | `vfox install kotlin@2.0.0` | `PreInstall`; vfox downloads, verifies and unpacks |
 | `vfox install kotlin@latest` | `Available`; vfox resolves the first entry before calling `PreInstall` with that version |
 | `vfox use kotlin@2.0.0` | `PreUse` (no-op), then `EnvKeys` |
-| `vfox use kotlin@latest` | `Available`; vfox resolves the first entry, but does not install it |
+| `vfox use kotlin@latest` | `Available`; vfox resolves the first entry but does not install it; then `PreUse` and `EnvKeys` |
 | `vfox install --all` or `vfox exec` with `latest` | `PreInstall` receives `latest` and resolves it through `Available` |
 | `vfox link --detect kotlin` | `Detect` returns compilers already on the machine |
 | a shell hook | `EnvKeys` for the selected version |

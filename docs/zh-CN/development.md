@@ -42,7 +42,7 @@ vfox 加载 `metadata.lua`，在命令需要时调用 hook，并把 `PLUGIN` 和
 | `vfox install kotlin@2.0.0` | `PreInstall`；随后 vfox 下载、校验并解压 |
 | `vfox install kotlin@latest` | `Available`；vfox 先取第一项，再把该版本传给 `PreInstall` |
 | `vfox use kotlin@2.0.0` | `PreUse`（空操作），然后 `EnvKeys` |
-| `vfox use kotlin@latest` | `Available`；vfox 解析第一项，但不会安装 |
+| `vfox use kotlin@latest` | `Available`；vfox 先取第一项但不安装；然后 `PreUse` 和 `EnvKeys` |
 | 带 `latest` 的 `vfox install --all` 或 `vfox exec` | `PreInstall` 收到 `latest`，再通过 `Available` 解析 |
 | `vfox link --detect kotlin` | `Detect` 返回本机已有的编译器 |
 | shell hook | `EnvKeys` 应用于选中的版本 |
