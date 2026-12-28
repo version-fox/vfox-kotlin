@@ -66,4 +66,32 @@ assert(tostring(err):find("get Kotlin releases failed: ", 1, true), "unexpected 
 assert(tostring(err):find("no such host", 1, true), "the connection error must be included: " .. tostring(err))
 networkDown = false
 
-print("PASS: Available lists versions and raises when the releases page cannot be read")
+local releasePage = page
+for _, body in ipairs({
+    "<html><body><form>Sign in</form></body></html>",
+    "<html><body><main>Release notes</main></body></html>",
+    "<table><tbody><tr><td><strong>2.1.0</strong></td></tr></tbody></table>",
+    "<table><tbody><tr><td><b>2.4</b></td></tr></tbody></table>",
+}) do
+    page = body
+    ok, err = pcall(plugin.Available, plugin, {})
+    assert(not ok, "a successful request without any release must raise an error")
+    assert(
+        tostring(err):find(
+            "get Kotlin releases failed: no release in https://kotlinlang.org/docs/releases.html",
+            1,
+            true
+        ),
+        "unexpected error: " .. tostring(err)
+    )
+end
+
+-- A failed parse must not prevent a later call from fetching valid releases.
+page = releasePage
+local requestsBeforeRetry = #requests
+local recovered = plugin:Available({})
+assert(#requests == requestsBeforeRetry + 1, "Available must request the page again after a parse failure")
+assert(#recovered == 3, "the recovered page must return all three releases")
+assert(recovered[1].version == "2.1.0", "the recovered page must preserve release order")
+
+print("PASS: Available lists versions, reports release page failures, and retries after recovery")

@@ -65,10 +65,12 @@ cause; retry, or use `vfox --debug install kotlin@<version>` to see the request.
 `latest` reads the Kotlin release table at kotlinlang.org. If that page cannot
 be read, vfox stops with `get Kotlin releases failed: HTTP <status>` (or a
 connection error). If the page is read but lists no `X.Y.Z` release, vfox stops
-with `no available versions`. In both cases, install a version by number instead.
+with `get Kotlin releases failed: no release in https://kotlinlang.org/docs/releases.html`.
+`vfox use kotlin@latest` also resolves through `Available` and reports the same
+release page errors. In both cases, install or select a version by number instead.
 If `latest` reaches `PreInstall` unresolved instead, as with `vfox install --all`
-when `.vfox.toml` specifies `kotlin = "latest"`, or `vfox exec kotlin@latest`, an
-empty list raises `No Kotlin release is listed, so latest cannot be resolved.`
+when `.vfox.toml` specifies `kotlin = "latest"`, or `vfox exec kotlin@latest`,
+`PreInstall` calls `Available` and propagates the same release page error.
 
 ## The compiler is installed but the version is old
 

@@ -16,13 +16,15 @@ vfox install kotlin@latest  # Kotlin 发布页上的最新版本
 [Kotlin 发布详情](https://kotlinlang.org/docs/releases.html#release-details)表格中列出的
 第一个 `X.Y.Z` 发布版本，并把解析后的版本传给它。`vfox use kotlin@latest` 也以相同方式
 解析版本，但不会安装，因此该版本必须已经安装。如果无法访问页面，两个命令都会以
-`Available` 的错误停止；如果页面没有列出任何发布版本，`vfox install kotlin@latest` 会打印
-`no available versions`，`vfox use kotlin@latest` 会打印 `no available versions for kotlin`。
+`Available` 的错误停止。如果页面返回 200，但没有列出任何 `X.Y.Z` 发布版本，两个命令都会以
+`get Kotlin releases failed: no release in https://kotlinlang.org/docs/releases.html` 停止。
+失败的 hook 不会留下可用版本缓存，因此下一次搜索会重新请求页面。
 
 只有当 vfox 原样传入未解析的 `latest` 时，`PreInstall` 才会自行解析它，例如
 `.vfox.toml` 中指定 `kotlin = "latest"` 的 `vfox install --all`，或
-`vfox exec kotlin@latest`。在这两种情况下，空列表会抛出
-`No Kotlin release is listed, so latest cannot be resolved.`
+`vfox exec kotlin@latest`。如果页面没有 `X.Y.Z` 发布版本，`PreInstall` 会直接传递同一个
+`Available` 错误：
+`get Kotlin releases failed: no release in https://kotlinlang.org/docs/releases.html`。
 
 ## 列出
 

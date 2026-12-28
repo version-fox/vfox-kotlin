@@ -19,14 +19,16 @@ For `vfox install kotlin@latest`, vfox takes the first `X.Y.Z` release that the
 table before calling `PreInstall`, and passes it the resolved version.
 `vfox use kotlin@latest` resolves the version the same way but does not install
 it, so that version must already be installed. If the page cannot be reached,
-both commands fail with the error from `Available`. If it lists no release,
-`vfox install kotlin@latest` prints `no available versions` and
-`vfox use kotlin@latest` prints `no available versions for kotlin`.
+both commands fail with the error from `Available`. If a page answers 200 but
+contains no `X.Y.Z` release, both commands stop with
+`get Kotlin releases failed: no release in https://kotlinlang.org/docs/releases.html`.
+The failed hook leaves no available-version cache, so the next search retries the page.
 
 `PreInstall` resolves `latest` itself only when vfox passes it on unresolved,
 as with `vfox install --all` when `.vfox.toml` specifies `kotlin = "latest"`,
-or `vfox exec kotlin@latest`. In those cases, an empty list raises
-`No Kotlin release is listed, so latest cannot be resolved.`
+or `vfox exec kotlin@latest`. When the page contains no `X.Y.Z` release,
+`PreInstall` propagates the same `Available` error:
+`get Kotlin releases failed: no release in https://kotlinlang.org/docs/releases.html`.
 
 ## Listing
 
