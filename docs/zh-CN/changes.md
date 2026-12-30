@@ -6,6 +6,7 @@
 
 ## 未发布
 
+- 安装 Kotlin 1.9.23、1.9.24 和 1.9.25 时，现在只向 vfox 传递 Kotlin/Native 的摘要，去掉了 JetBrains 在校验文件中附带的文件名（[#27](https://github.com/version-fox/vfox-kotlin/issues/27)）。
 - 发布页没有任何 `X.Y.Z` 发布版本时会报错并给出页面地址，vfox 可以重试，不会缓存空列表。
 - 请求 Kotlin/Native 归档包或其校验文件失败时，`vfox install` 现在会报错。此前网络故障可能导致漏装 `kotlinc-native` 或跳过校验。404 仍表示可选文件不存在。
 - `vfox link --detect kotlin` 现在能找到 Homebrew 和 Linuxbrew 在 `libexec` 下安装的编译器（[#19](https://github.com/version-fox/vfox-kotlin/issues/19)）。

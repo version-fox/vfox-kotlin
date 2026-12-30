@@ -31,8 +31,8 @@ import (
 
 // TestE2E builds the Windows target image once and runs one case per Kotlin
 // release, each in a container of its own, as the Linux suite does. The
-// release under test goes through the whole flow; the pre-1.9.0 release only
-// checks its install. It needs a Windows Docker daemon in Windows-container
+// release under test goes through the whole flow; the other releases only
+// check installation. It needs a Windows Docker daemon in Windows-container
 // mode; CI runs it on windows-latest. E2E_MAX_JOBS caps how many containers
 // run at once.
 func TestE2E(t *testing.T) {
@@ -118,20 +118,21 @@ func TestE2E(t *testing.T) {
 			checkDetect(ctx, t, ctr, box, activation)
 		},
 	}}
-	// The pre-1.9.0 release has no checksum asset, so PreInstall takes the
-	// other branch. It runs in a container of its own unless it is already the
-	// release under test.
-	if common.Version() != common.LegacyVersion {
+	// Cover missing checksums and native checksums that include a filename.
+	for _, version := range []string{common.LegacyVersion, common.NamedChecksumVersion} {
+		if version == common.Version() || (version == common.NamedChecksumVersion && !common.HasNative(version, arch)) {
+			continue
+		}
 		cases = append(cases, common.Case{
-			Name: common.LegacyVersion,
+			Name: version,
 			Run: func(t *testing.T) {
-				ctr := start(t, common.LegacyVersion)
+				ctr := start(t, version)
 				ctx, cancel := context.WithTimeout(ctx, 30*time.Minute)
 				defer cancel()
 
-				box := setupSlotEnv(ctx, t, ctr, strings.ToLower(common.Sanitize(common.LegacyVersion)))
+				box := setupSlotEnv(ctx, t, ctr, strings.ToLower(common.Sanitize(version)))
 				setupVfox(ctx, t, ctr, box, arch)
-				installKotlin(ctx, t, ctr, box, common.LegacyVersion)
+				installKotlin(ctx, t, ctr, box, version)
 			},
 		})
 	}

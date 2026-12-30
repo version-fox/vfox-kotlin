@@ -6,6 +6,7 @@ What changed in each release. GitHub's release pages list the pull requests.
 
 ## Unreleased
 
+- Kotlin 1.9.23, 1.9.24 and 1.9.25 now pass the Kotlin/Native digest to vfox without the filename that JetBrains includes in the checksum file ([#27](https://github.com/version-fox/vfox-kotlin/issues/27)).
 - A releases page without any `X.Y.Z` release now reports an error naming the page. vfox can retry instead of caching an empty list.
 - `vfox install` now reports failed requests for the Kotlin/Native archive or its checksum. A network failure could previously leave out `kotlinc-native` or skip verification. A 404 still means the optional file is absent.
 - `vfox link --detect kotlin` now finds the compiler that Homebrew and Linuxbrew install in `libexec` ([#19](https://github.com/version-fox/vfox-kotlin/issues/19)).

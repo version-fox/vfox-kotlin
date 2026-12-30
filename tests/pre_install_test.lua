@@ -125,6 +125,39 @@ check("2.0.0", true)
 check("1.9.0", true)
 check("1.8.22", false)
 
+-- Kotlin/Native 1.9.23 through 1.9.25 include the filename in the checksum file.
+local version = "1.9.25"
+local compilerUrl = urlFor(version)
+local nativeUrl = nativeUrlFor(version)
+override[nativeUrl] = function()
+    return { status_code = 200, body = "" }
+end
+override[compilerUrl .. ".sha256"] = function()
+    return { status_code = 200, body = sha256 }
+end
+override[nativeUrl .. ".sha256"] = function()
+    return { status_code = 200, body = sha256 .. "  kotlin-native-linux-x86_64-1.9.25.tar.gz" }
+end
+check(version, true)
+
+override[compilerUrl .. ".sha256"] = function()
+    return { status_code = 200, body = sha256 .. "  kotlin-compiler-1.9.25.zip\r\n" }
+end
+check(version, true)
+
+-- A malformed response must not silently disable verification.
+for _, url in ipairs({ nativeUrl, compilerUrl }) do
+    for _, body in ipairs({ "invalid", sha256:sub(1, 63), sha256 .. "  other.zip", sha256 .. "\n" .. sha256 }) do
+        override[url .. ".sha256"] = function()
+            return { status_code = 200, body = body }
+        end
+        local success, message = pcall(plugin.PreInstall, plugin, { version = version })
+        assert(not success and tostring(message):find(url, 1, true), "expected a checksum error for " .. url)
+        cases = cases + 1
+    end
+    override[url .. ".sha256"] = nil
+end
+
 -- Pre-releases at the boundaries JetBrains changed. 1.9.0-Beta has no .sha256,
 -- so it must install without asking for one; 1.9.0-RC has one and is verified.
 -- 2.0.0-Beta2 still uses the pre-2.0 native archive name, Beta3 the new one.

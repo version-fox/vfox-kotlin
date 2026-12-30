@@ -58,8 +58,10 @@ vfox loads `metadata.lua`, calls a hook when a command needs it, and puts
 - `PreInstall` formats `lib/util.lua`'s URL with the version twice. It sends a
   HEAD request and raises `Current version information not detected.` unless
   the answer is 200. For a version at or above 1.9.0-RC it GETs `<url>.sha256`
-  and returns its body as `sha256`, raising `Current version checksum not detected.`
-  if that fails; otherwise it returns no checksum. 1.9.0-Beta is below 1.9.0-RC,
+  and returns the digest as `sha256`. A failed request raises
+  `Current version checksum not detected.` For both archives, the hook accepts
+  64 hexadecimal digits, optionally followed by the matching archive name.
+  Invalid checksum lines stop the install. 1.9.0-Beta is below 1.9.0-RC,
   and JetBrains publishes no checksum for it. `version` in the result is the name
   vfox installs under. For `vfox install kotlin@latest`, vfox resolves the first
   entry of `Available` before calling `PreInstall`, which receives that concrete

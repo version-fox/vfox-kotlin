@@ -30,8 +30,8 @@ import (
 
 // TestE2E builds the target image once and runs one case per Kotlin release,
 // each in a container of its own. The release under test goes through setup
-// -> install -> verify. The pre-1.9.0 release only checks its install, which
-// takes the no-checksum branch. E2E_MAX_JOBS caps how many containers run at
+// -> install -> verify. The other releases only check installation.
+// E2E_MAX_JOBS caps how many containers run at
 // once. Scope it while iterating with KOTLIN_VERSION=1.8.22 go test -v -run
 // TestE2E ./linux.
 func TestE2E(t *testing.T) {
@@ -111,19 +111,20 @@ func TestE2E(t *testing.T) {
 			checkDetect(ctx, t, ctr)
 		},
 	}}
-	// The pre-1.9.0 release has no checksum asset, so PreInstall takes the
-	// other branch. It runs in a container of its own unless it is already the
-	// release under test.
-	if common.Version() != common.LegacyVersion {
+	// Cover missing checksums and native checksums that include a filename.
+	for _, version := range []string{common.LegacyVersion, common.NamedChecksumVersion} {
+		if version == common.Version() || (version == common.NamedChecksumVersion && !common.HasNative(version, arch)) {
+			continue
+		}
 		cases = append(cases, common.Case{
-			Name: common.LegacyVersion,
+			Name: version,
 			Run: func(t *testing.T) {
-				ctr := start(t, common.LegacyVersion)
+				ctr := start(t, version)
 				ctx, cancel := context.WithTimeout(ctx, 20*time.Minute)
 				defer cancel()
 
 				setupVfox(ctx, t, ctr, arch)
-				installKotlin(ctx, t, ctr, common.LegacyVersion)
+				installKotlin(ctx, t, ctr, version)
 			},
 		})
 	}
