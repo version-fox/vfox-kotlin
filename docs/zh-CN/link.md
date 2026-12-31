@@ -22,7 +22,9 @@ vfox link --detect -y kotlin
 
 ## 它能找到什么
 
-- SDKMAN（`~/.sdkman/candidates/kotlin`）、asdf 和 mise 的安装目录
+- SDKMAN（`~/.sdkman/candidates/kotlin`）、asdf 和 mise 的安装目录。对于 asdf 和 mise，
+  同时检查 `<版本>/bin` 和 `<版本>/kotlinc/bin`，跳过 `2`、`2.4`、`latest` 等随升级变化的别名。
+  在 Windows 上还会检查 `%LOCALAPPDATA%\mise\installs\kotlin`。
 - Homebrew 和 Linuxbrew 的 keg，以及系统目录
   （`/usr/share/kotlinc`、`/opt/kotlinc`、`/usr/local/kotlinc`，以及 `/opt` 和 `/usr/local` 下的第一层目录）
 - IntelliJ IDEA 和 JetBrains Toolbox 自带的编译器，位于 `plugins/kotlin/kotlinc`
@@ -39,7 +41,9 @@ vfox link --detect -y kotlin
 找到的编译器按 `vfox install` 的方式命名：取自 `build.txt` 的版本，例如 `1.9.0`
 或 `2.0.0`。一个目录只有同时包含 `bin/kotlinc` 启动脚本（Windows 上是
 `kotlinc.bat`）和 `build.txt` 或 `lib/kotlin-compiler.jar` 时才算编译器目录。
-如果没有 `build.txt`，则使用以版本号开头的目录名（如 `2.0.0` 或 `2.0.0-system`）中的版本；两者都没有的目录会被跳过。结果会去重并按版本排序，因此列表是稳定的。
+如果没有 `build.txt`，则使用以版本号开头的目录名（如 `2.0.0` 或 `2.0.0-system`）中的版本。
+对于 asdf 和 mise 安装的 `kotlinc` 子目录，版本取自其父目录名。两者都没有的目录会被跳过。
+结果会去重并按版本排序，因此列表是稳定的。
 
 ## 手工纳入
 

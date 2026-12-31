@@ -157,8 +157,8 @@ function detect.kotlin_home(path)
 end
 
 --- Candidate roots whose children may be Kotlin compiler homes:
---- {path, note, deep}. Deep roots are scanned a few levels down for IDE
---- bundles, which keep the compiler under `plugins/kotlin/kotlinc`.
+--- {path, note, deep, versioned}. Deep roots are scanned a few levels down
+--- for IDE bundles. Versioned roots contain installs named by full version.
 function detect.candidate_roots()
     local roots = {}
     local function add(path, note, deep)
@@ -177,8 +177,15 @@ function detect.candidate_roots()
         return result
     end
 
-    local home = home_dir()
-    local s = sep()
+    local function add_manager(base, manager)
+        local path = child(base, "installs", "kotlin")
+        if path ~= "" then
+            table.insert(roots, { path = path, note = "installed by " .. manager, versioned = true })
+        end
+    end
+
+    local windows = RUNTIME and RUNTIME.osType == "windows"
+    local home = (windows and os.getenv("USERPROFILE")) or home_dir()
 
     -- Env roots first, so the note explains why the compiler was included
     -- even when the same path also sits under a later system root.
@@ -187,24 +194,25 @@ function detect.candidate_roots()
         add(kotlin_home, "pointed to by KOTLIN_HOME")
     end
 
-    if RUNTIME and RUNTIME.osType == "windows" then
-        local userprofile = os.getenv("USERPROFILE") or home
-        local programfiles = os.getenv("ProgramFiles") or ("C:" .. s .. "Program Files")
+    add(child(home, ".sdkman", "candidates", "kotlin"), "installed by SDKMAN")
+    add_manager(child(home, ".asdf"), "asdf")
+    add_manager(child(home, ".local", "share", "mise"), "mise")
+    if windows then
+        local localappdata = os.getenv("LOCALAPPDATA")
+        if not localappdata or localappdata == "" then
+            localappdata = child(home, "AppData", "Local")
+        end
+        add_manager(child(localappdata, "mise"), "mise")
+        local programfiles = os.getenv("ProgramFiles") or ("C:" .. sep() .. "Program Files")
         local programfiles_x86 = os.getenv("ProgramFiles(x86)")
-        add(child(userprofile, ".sdkman", "candidates", "kotlin"), "installed by SDKMAN")
-        add(child(userprofile, ".asdf", "installs", "kotlin"), "installed by asdf")
-        add(child(userprofile, ".local", "share", "mise", "installs", "kotlin"), "installed by mise")
-        add(child(userprofile, "scoop", "apps"), "installed by Scoop", 2)
+        add(child(home, "scoop", "apps"), "installed by Scoop", 2)
         add(child(programfiles, "Kotlin"), "system Kotlin compiler")
         if programfiles_x86 and programfiles_x86 ~= "" then
             add(child(programfiles_x86, "Kotlin"), "system Kotlin compiler")
         end
         add(child(programfiles, "JetBrains"), "bundled with IntelliJ IDEA", 4)
-        add(child(userprofile, "AppData", "Local", "Programs"), "installed by a user installer", 2)
+        add(child(home, "AppData", "Local", "Programs"), "installed by a user installer", 2)
     else
-        add(child(home, ".sdkman", "candidates", "kotlin"), "installed by SDKMAN")
-        add(child(home, ".asdf", "installs", "kotlin"), "installed by asdf")
-        add(child(home, ".local", "share", "mise", "installs", "kotlin"), "installed by mise")
         if RUNTIME and RUNTIME.osType == "darwin" then
             add(
                 child(home, "Library", "Application Support", "JetBrains", "Toolbox", "apps"),
@@ -235,14 +243,32 @@ local function is_vfox_managed(path)
     return p:find("/.vfox/", 1, true) ~= nil or p:find("\\.vfox\\", 1, true) ~= nil
 end
 
-local function add_home(path, note, seen, out)
+--- @param fallback_version? string Version of a parent directory when the home is named kotlinc.
+local function add_home(path, note, seen, out, fallback_version)
     if seen[path] then
         return
     end
-    seen[path] = true
-    local version = detect.version_for(path)
+    local version = detect.version_for(path) or fallback_version
     if version then
+        seen[path] = true
         table.insert(out, { version = version, path = path, note = note })
+    end
+end
+
+-- Only asdf and mise use these layouts. Never link a moving alias such as
+-- 2, 2.4 or latest, even if it points to a complete compiler distribution.
+local function find_versioned(root, note, seen, out)
+    for _, dir in ipairs(detect.list_children(root)) do
+        local name = dir:match("[/\\]([^/\\]+)$") or ""
+        local version = name:match("^%d+%.%d+%.%d+$") or name:match("^(%d+%.%d+%.%d+)%-[%w.-]+$")
+        if version then
+            for _, home in ipairs({ dir, detect.join(dir, "kotlinc") }) do
+                if detect.kotlin_home(home) then
+                    add_home(home, note, seen, out, version)
+                    break
+                end
+            end
+        end
     end
 end
 
@@ -316,7 +342,9 @@ function detect.find_all()
     local seen = {}
     for _, root in ipairs(detect.candidate_roots()) do
         if not is_vfox_managed(root.path) then
-            if root.deep then
+            if root.versioned then
+                find_versioned(root.path, root.note, seen, out)
+            elseif root.deep then
                 find_deep(root.path, root.note, root.deep, seen, out)
             else
                 find_shallow(root.path, root.note, seen, out)

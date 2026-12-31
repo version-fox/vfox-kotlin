@@ -99,6 +99,30 @@ add_compiler(keg .. "/libexec", "2.5.0")
 add_child(opt, "other-tool")
 add_compiler(opt .. "/other-tool/libexec", "2.4.0")
 
+-- mise and asdf unpack kotlinc inside the version directory. The shorter
+-- names in mise are moving aliases, even when they look like valid homes.
+local home = assert(os.getenv("HOME"))
+local mise = home .. "/.local/share/mise/installs/kotlin"
+local asdf = home .. "/.asdf/installs/kotlin"
+local mise_home = mise .. "/2.4.20/kotlinc"
+local asdf_home = asdf .. "/2.3.10/kotlinc"
+add_child(mise, "2.4.20")
+add_compiler(mise_home, "2.4.20")
+add_child(asdf, "2.3.10")
+add_compiler(asdf_home, "2.3.10")
+-- With only a launcher and jar, the version comes from the parent of kotlinc.
+local no_build = asdf .. "/2.4.0-RC/kotlinc"
+add_child(asdf, "2.4.0-RC")
+files[no_build .. "/bin/kotlinc"] = "#!/bin/sh\n"
+files[no_build .. "/lib/kotlin-compiler.jar"] = "jar"
+for _, alias in ipairs({ "2", "2.4", "latest" }) do
+    add_child(mise, alias)
+    add_compiler(mise .. "/" .. alias .. "/kotlinc", "2.4.20")
+end
+add_compiler(mise .. "/latest", "2.4.20")
+add_child(mise, "2.4.21")
+files[mise .. "/2.4.21/kotlinc/bin/kotlinc"] = "#!/bin/sh\n"
+
 -- build.txt parsing: release, EAP and malformed values.
 assert(detect.version_from_build("1.9.0-release-358") == "1.9.0")
 assert(detect.version_from_build("2.1.0-Beta2") == "2.1.0")
@@ -130,8 +154,17 @@ assert(brew.version == "2.5.0")
 assert(brew.note == "installed by Linuxbrew")
 assert(by_path[keg] == nil, "the wrapper directory is not a compiler home")
 assert(by_path[opt .. "/other-tool/libexec"] == nil, "unrelated libexec was scanned")
+assert(by_path[mise_home], "mise's version/kotlinc was not detected")
+assert(by_path[mise_home].note == "installed by mise")
+assert(by_path[asdf_home], "asdf's version/kotlinc was not detected")
+assert(by_path[asdf_home].note == "installed by asdf")
+assert(by_path[no_build] and by_path[no_build].version == "2.4.0", "missing parent version fallback")
+assert(#found == 6, "aliases and incomplete installs must not be offered")
 assert(found[1].version == "1.9.24", "results must be sorted by version")
 assert(found[2].version == "2.0.0")
-assert(found[3].version == "2.5.0")
+assert(found[3].path == asdf_home and found[3].version == "2.3.10")
+assert(found[4].path == no_build)
+assert(found[5].path == mise_home and found[5].version == "2.4.20")
+assert(found[6].version == "2.5.0")
 
 print("PASS: Detect finds and sorts compilers on Linux")

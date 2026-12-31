@@ -9,6 +9,7 @@
 - 发布页没有任何 `X.Y.Z` 发布版本时会报错并给出页面地址，vfox 可以重试，不会缓存空列表。
 - 请求 Kotlin/Native 归档包或其校验文件失败时，`vfox install` 现在会报错。此前网络故障可能导致漏装 `kotlinc-native` 或跳过校验。404 仍表示可选文件不存在。
 - `vfox link --detect kotlin` 现在能找到 Homebrew 和 Linuxbrew 在 `libexec` 下安装的编译器（[#19](https://github.com/version-fox/vfox-kotlin/issues/19)）。
+- `vfox link --detect kotlin` 现在能找到 asdf 和 mise 版本目录下的 `kotlinc`，包括 Windows 上 `%LOCALAPPDATA%` 下的 mise 安装，并跳过随升级变化的版本别名（[#26](https://github.com/version-fox/vfox-kotlin/issues/26)）。
 
 ## 0.1.5（2026-11-19）
 

@@ -19,6 +19,7 @@ local plugin = test.load({
     env = {
         USERPROFILE = "C:\\Users\\John Doe",
         ProgramFiles = "C:\\Program Files",
+        LOCALAPPDATA = "D:\\Local Data",
     },
 })
 local detect = require("detect_kotlin")
@@ -88,6 +89,17 @@ local system = "C:\\Program Files\\Kotlin\\1.9.24"
 add_compiler(sdkman, "2.0.0")
 add_compiler(system, "1.9.24")
 
+local mise = assert(os.getenv("LOCALAPPDATA")) .. "\\mise\\installs\\kotlin"
+local nested = mise .. "\\2.4.20\\kotlinc"
+dirs[norm(mise)] = { "2.4.20", "latest" }
+add_compiler(nested, "2.4.20")
+add_compiler(mise .. "\\latest\\kotlinc", "2.4.20")
+
+-- Keep finding flat installs in the original profile-relative location.
+local flat = assert(os.getenv("USERPROFILE")) .. "\\.local\\share\\mise\\installs\\kotlin\\2.1.0"
+add_compiler(flat, "2.1.0")
+add_compiler(flat .. "\\kotlinc", "2.1.0")
+
 assert(detect.kotlin_home(sdkman), "a .bat launcher must be accepted on Windows")
 local found = plugin:Detect({})
 local versions = {}
@@ -96,5 +108,8 @@ for _, entry in ipairs(found) do
 end
 assert(versions["2.0.0"] == sdkman, "SDKMAN compiler under a spaced path was not found")
 assert(versions["1.9.24"] == system, "system compiler in Program Files was not found")
+assert(versions["2.4.20"] == nested, "mise's version\\kotlinc under LOCALAPPDATA was not detected")
+assert(versions["2.1.0"] == flat, "the flat compiler home takes precedence")
+assert(#found == 4, "a mise alias or a second home for the same install was included")
 
 print("PASS: Detect finds compilers on Windows, including spaced paths")

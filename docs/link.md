@@ -25,7 +25,10 @@ link, leaving the compiler where it is.
 
 ## What it finds
 
-- SDKMAN (`~/.sdkman/candidates/kotlin`), asdf and mise installs
+- SDKMAN (`~/.sdkman/candidates/kotlin`), asdf and mise installs. For asdf
+  and mise, detection checks both `<version>/bin` and `<version>/kotlinc/bin`
+  and skips moving aliases such as `2`, `2.4` and `latest`. On Windows it
+  also checks `%LOCALAPPDATA%\mise\installs\kotlin`.
 - Homebrew and Linuxbrew kegs, and the system directories
   (`/usr/share/kotlinc`, `/opt/kotlinc`, `/usr/local/kotlinc`, and the folders
   directly under `/opt` and `/usr/local`)
@@ -49,8 +52,9 @@ A found compiler is named the way `vfox install` names it: the version in its
 compiler home when it holds both a `bin/kotlinc` launcher (or `kotlinc.bat`
 on Windows) and a `build.txt` or `lib/kotlin-compiler.jar`. If `build.txt` is
 missing, the version is taken from the directory name if that starts with one,
-such as `2.0.0` or `2.0.0-system`; a home with neither is skipped. Results are
-deduplicated and sorted by version, so the list is stable.
+such as `2.0.0` or `2.0.0-system`. For an asdf or mise home named `kotlinc`,
+the parent directory supplies that version. A home with neither is skipped.
+Results are deduplicated and sorted by version, so the list is stable.
 
 ## Linking by hand
 
