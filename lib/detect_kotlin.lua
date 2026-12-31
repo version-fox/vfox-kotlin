@@ -294,13 +294,13 @@ local function normalize_path(path)
     return result
 end
 
---- @param fallback_version? string Full asdf or mise directory version, including the pre-release tag.
+--- @param fallback_version? string Full version from a versioned manager directory, including the pre-release tag.
 local function add_home(path, note, seen, out, fallback_version)
     local key = normalize_path(path)
     local existing = seen[key]
     if existing then
-        -- KOTLIN_HOME can find this compiler first. Keep its note, but let
-        -- asdf or mise supply the full version before the results are sorted.
+        -- KOTLIN_HOME can find this compiler first through a moving alias.
+        -- Keep its note, but use the stable path from the version directory scan.
         if fallback_version then
             existing.version = fallback_version
             existing.path = path
@@ -316,16 +316,24 @@ local function add_home(path, note, seen, out, fallback_version)
     end
 end
 
--- Only asdf and mise use these layouts. Never link a moving alias such as
+local function full_version_name(name)
+    if name:match("^%d+%.%d+%.%d+$") or name:match("^%d+%.%d+%.%d+%-[%w.-]+$") then
+        return name
+    end
+    return nil
+end
+
+-- asdf and mise use these versioned layouts. Never link a moving alias such as
 -- 2, 2.4 or latest, even if it points to a complete compiler distribution.
 local function find_versioned(root, note, seen, out)
     for _, dir in ipairs(detect.list_children(root)) do
         local name = dir:match("[/\\]([^/\\]+)$") or ""
-        if name:match("^%d+%.%d+%.%d+$") or name:match("^%d+%.%d+%.%d+%-[%w.-]+$") then
+        local version = full_version_name(name)
+        if version then
             for _, home in ipairs({ dir, detect.join(dir, "kotlinc") }) do
                 if detect.kotlin_home(home) then
                     -- Keep the full parent name: vfox treats 2.0.0-RC2 and 2.0.0 as distinct versions.
-                    add_home(home, note, seen, out, name)
+                    add_home(home, note, seen, out, version)
                     break
                 end
             end
@@ -342,7 +350,7 @@ local function find_shallow(root, note, seen, out)
         local name = dir:match("[/\\]([^/\\]+)$") or ""
         if not is_vfox_managed(dir) and name:sub(1, 1) ~= "." then
             if detect.kotlin_home(dir) then
-                add_home(dir, note, seen, out)
+                add_home(dir, note, seen, out, full_version_name(name))
             elseif dir:match("/opt/kotlin$") then
                 -- The Homebrew formula keeps only wrappers in the keg's bin.
                 local compiler = detect.join(dir, "libexec")

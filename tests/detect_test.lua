@@ -27,6 +27,7 @@ local detect = require("detect_kotlin")
 -- directory to its immediate child names.
 local files = {}
 local dirs = {}
+local realpaths = {}
 
 local function norm(path)
     local normalized = (path or ""):gsub("\\", "/"):gsub("/+", "/")
@@ -46,11 +47,23 @@ local function norm(path)
     return normalized:sub(1, 1) == "/" and "/" .. result or result
 end
 
+local function resolve(path)
+    local normalized = norm(path)
+    for link, target in pairs(realpaths) do
+        if normalized == link then
+            return target
+        elseif normalized:sub(1, #link + 1) == link .. "/" then
+            return target .. normalized:sub(#link + 1)
+        end
+    end
+    return normalized
+end
+
 io.open = function(path, mode)
     if (mode or "r") ~= "r" then
         return nil
     end
-    local content = files[norm(path)]
+    local content = files[resolve(path)]
     if content == nil then
         return nil
     end
@@ -70,7 +83,7 @@ end
 io.popen = function(cmd)
     local realpath = cmd:match("^cd %-P '([^']+)' 2>/dev/null && pwd %-P$")
     if realpath then
-        local normalized = norm(realpath)
+        local normalized = resolve(realpath)
         local emitted = false
         return {
             lines = function()
@@ -143,6 +156,13 @@ add_compiler(opt .. "/other-tool/libexec", "2.4.0")
 -- mise and asdf unpack kotlinc inside the version directory. The shorter
 -- names in mise are moving aliases, even when they look like valid homes.
 local home = assert(os.getenv("HOME"))
+local sdkman_root = home .. "/.sdkman/candidates/kotlin"
+local sdkman_current = sdkman_root .. "/current"
+local sdkman_current_version = sdkman_root .. "/2.2.21"
+add_compiler(sdkman_current_version, "2.2.21")
+add_child(sdkman_root, "current")
+realpaths[norm(sdkman_current)] = norm(sdkman_current_version)
+
 local mise = home .. "/.local/share/mise/installs/kotlin"
 local asdf = home .. "/.asdf/installs/kotlin"
 local function add_nested(root, version)
@@ -238,8 +258,28 @@ assert_link("2.4.20-RC", mise_rc)
 assert(by_path[mise_rc].note == "pointed to by KOTLIN_HOME")
 assert_link("2.4.20", mise_home)
 
-assert(#found == 12, "aliases and incomplete installs must not be offered")
+assert(#found == 13, "aliases and incomplete installs must not be offered")
 assert(found[1].version == "1.9.24", "results must be sorted by version")
 assert(found[#found].version == "2.5.0")
 
-print("PASS: Detect finds and sorts compilers on Linux")
+-- SDKMAN exports its moving current symlink as KOTLIN_HOME. The later scan
+-- must replace that display path with the stable version directory.
+local original_getenv = os.getenv
+os.getenv = function(name)
+    if name == "KOTLIN_HOME" then
+        return sdkman_current
+    end
+    return original_getenv(name)
+end
+assert(os.getenv("KOTLIN_HOME") == sdkman_current)
+local current_by_path = {}
+for _, entry in ipairs(plugin:Detect({})) do
+    current_by_path[entry.path] = entry
+end
+os.getenv = original_getenv
+assert(current_by_path[sdkman_current] == nil, "SDKMAN current symlink must not be linked")
+assert(current_by_path[sdkman_current_version], "SDKMAN version directory was not linked")
+assert(current_by_path[sdkman_current_version].version == "2.2.21")
+assert(current_by_path[sdkman_current_version].note == "pointed to by KOTLIN_HOME")
+
+print("PASS: Detect finds and sorts compilers on Linux, including SDKMAN current")
