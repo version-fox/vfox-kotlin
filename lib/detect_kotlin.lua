@@ -243,12 +243,13 @@ local function is_vfox_managed(path)
     return p:find("/.vfox/", 1, true) ~= nil or p:find("\\.vfox\\", 1, true) ~= nil
 end
 
---- @param fallback_version? string Version of a parent directory when the home is named kotlinc.
+--- @param fallback_version? string Full asdf or mise directory version, including the pre-release tag.
 local function add_home(path, note, seen, out, fallback_version)
     if seen[path] then
         return
     end
-    local version = detect.version_for(path) or fallback_version
+    -- Parsing build.txt drops pre-release tags, so prefer the validated directory name.
+    local version = fallback_version or detect.version_for(path)
     if version then
         seen[path] = true
         table.insert(out, { version = version, path = path, note = note })

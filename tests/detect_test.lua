@@ -86,7 +86,8 @@ end
 local sdkman = "/home/test/.sdkman/candidates/kotlin/2.0.0"
 local system = "/usr/share/kotlinc"
 add_compiler(sdkman, "2.0.0")
-add_compiler(system, "1.9.24")
+-- System installs still use the numeric version parsed from build.txt.
+add_compiler(system, "1.9.24-RC")
 
 -- Homebrew puts wrappers in the keg's bin and the compiler under libexec.
 local opt = "/home/test/.linuxbrew/opt"
@@ -104,28 +105,31 @@ add_compiler(opt .. "/other-tool/libexec", "2.4.0")
 local home = assert(os.getenv("HOME"))
 local mise = home .. "/.local/share/mise/installs/kotlin"
 local asdf = home .. "/.asdf/installs/kotlin"
-local mise_home = mise .. "/2.4.20/kotlinc"
-local asdf_home = asdf .. "/2.3.10/kotlinc"
-add_child(mise, "2.4.20")
-add_compiler(mise_home, "2.4.20")
-add_child(asdf, "2.3.10")
-add_compiler(asdf_home, "2.3.10")
+local function add_nested(root, version)
+    local path = root .. "/" .. version .. "/kotlinc"
+    add_child(root, version)
+    add_compiler(path, version)
+    return path
+end
+
+-- Both the RC and its release have build.txt. vfox keeps only the first path for each version.
+local mise_rc = add_nested(mise, "2.4.20-RC")
+local mise_home = add_nested(mise, "2.4.20")
+local asdf_home = add_nested(asdf, "2.3.10")
+local rc = add_nested(asdf, "2.0.0-RC2")
+local release = add_nested(asdf, "2.0.0")
+
 -- With only a launcher and jar, the version comes from the parent of kotlinc.
-local function add_without_build(version)
-    local path = asdf .. "/" .. version .. "/kotlinc"
-    add_child(asdf, version)
-    files[path .. "/bin/kotlinc"] = "#!/bin/sh\n"
+local function add_without_build(root, version)
+    local path = add_nested(root, version)
+    files[path .. "/build.txt"] = nil
     files[path .. "/lib/kotlin-compiler.jar"] = "jar"
     return path
 end
-local no_build = add_without_build("2.4.0-RC")
-local beta = add_without_build("2.0.0-Beta3")
-local stable = add_without_build("2.0.21")
--- vfox keeps only the first path for each version. The RC must not hide the release.
-local rc = add_without_build("2.0.0-RC2")
-local release = asdf .. "/2.0.0/kotlinc"
-add_child(asdf, "2.0.0")
-add_compiler(release, "2.0.0")
+local no_build = add_without_build(asdf, "2.4.0-RC")
+local beta = add_without_build(asdf, "2.0.0-Beta3")
+local stable = add_without_build(asdf, "2.0.21")
+local rc_no_build = add_without_build(mise, "2.0.0-RC2")
 for _, alias in ipairs({ "2", "2.4", "latest" }) do
     add_child(mise, alias)
     add_compiler(mise .. "/" .. alias .. "/kotlinc", "2.4.20")
@@ -175,14 +179,22 @@ assert(by_path[asdf_home].note == "installed by asdf")
 assert(by_path[no_build] and by_path[no_build].version == "2.4.0-RC", "missing RC suffix in parent version")
 assert(by_path[beta] and by_path[beta].version == "2.0.0-Beta3")
 assert(by_path[stable] and by_path[stable].version == "2.0.21")
-assert(first_by_version["2.0.0-RC2"] == rc, "the RC must keep its own version")
-assert(first_by_version["2.0.0"] == release, "the RC must not replace the release")
-assert(#found == 10, "aliases and incomplete installs must not be offered")
+assert(by_path[rc_no_build] and by_path[rc_no_build].version == "2.0.0-RC2")
+
+local function assert_link(version, path)
+    assert(by_path[path] and by_path[path].version == version, "wrong version for " .. path)
+    assert(first_by_version[version] == path, "wrong compiler retained for " .. version)
+end
+assert_link("2.0.0-RC2", rc)
+assert_link("2.0.0", release)
+assert_link("2.4.20-RC", mise_rc)
+assert_link("2.4.20", mise_home)
+
+assert(#found == 12, "aliases and incomplete installs must not be offered")
 assert(found[1].version == "1.9.24", "results must be sorted by version")
-assert(found[6].path == stable)
-assert(found[7].path == asdf_home and found[7].version == "2.3.10")
-assert(found[8].path == no_build)
-assert(found[9].path == mise_home and found[9].version == "2.4.20")
-assert(found[10].version == "2.5.0")
+assert(found[7].path == stable)
+assert(found[8].path == asdf_home and found[8].version == "2.3.10")
+assert(found[9].path == no_build)
+assert(found[12].version == "2.5.0")
 
 print("PASS: Detect finds and sorts compilers on Linux")

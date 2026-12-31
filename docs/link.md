@@ -25,10 +25,7 @@ link, leaving the compiler where it is.
 
 ## What it finds
 
-- SDKMAN (`~/.sdkman/candidates/kotlin`), asdf and mise installs. For asdf
-  and mise, detection checks both `<version>/bin` and `<version>/kotlinc/bin`
-  and skips moving aliases such as `2`, `2.4` and `latest`. On Windows it
-  also checks `%LOCALAPPDATA%\mise\installs\kotlin`.
+- SDKMAN (`~/.sdkman/candidates/kotlin`), asdf and mise installs
 - Homebrew and Linuxbrew kegs, and the system directories
   (`/usr/share/kotlinc`, `/opt/kotlinc`, `/usr/local/kotlinc`, and the folders
   directly under `/opt` and `/usr/local`)
@@ -41,21 +38,27 @@ link, leaving the compiler where it is.
 Paths under a `.vfox` directory, where vfox keeps its installs, are never
 offered, so a compiler vfox already installed is not detected again.
 
+Unreleased: for asdf and mise, detection checks both `<version>/bin` and
+`<version>/kotlinc/bin` and skips moving aliases such as `2`, `2.4` and
+`latest`. On Windows it also checks `%LOCALAPPDATA%\mise\installs\kotlin`.
+
 Unreleased: for Homebrew and Linuxbrew, detection now finds the compiler
 in `opt/kotlin/libexec`. The keg's own `bin` contains only wrappers, so
 release 0.1.5 skips this installation.
 
 ## Version names
 
-A found compiler is named the way `vfox install` names it: the version in its
-`bin/../build.txt`, such as `1.9.0` or `2.0.0`. A directory counts as a
+By default, a compiler is named after the version in its `build.txt`,
+such as `1.9.0` or `2.0.0`. A directory counts as a
 compiler home when it holds both a `bin/kotlinc` launcher (or `kotlinc.bat`
 on Windows) and a `build.txt` or `lib/kotlin-compiler.jar`. If `build.txt` is
 missing, the version is taken from the directory name if that starts with one,
-such as `2.0.0` or `2.0.0-system`. For an asdf or mise home named `kotlinc`,
-the full parent directory name is used, so `2.0.0-RC2/kotlinc` is named
-`2.0.0-RC2`, not `2.0.0`. A home with neither is skipped. Results are
+such as `2.0.0` or `2.0.0-system`; a home with neither is skipped. Results are
 deduplicated and sorted by version, so the list is stable.
+
+Unreleased: for asdf and mise, the full version directory name takes
+precedence over `build.txt`. For example, `2.0.0-RC2/kotlinc` is named
+`2.0.0-RC2`, not `2.0.0`.
 
 ## Linking by hand
 
