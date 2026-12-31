@@ -13,7 +13,14 @@
 -- limitations under the License.
 
 local test = require("vfox.test")
-local plugin = test.load({ os = "linux", arch = "amd64", env = { HOME = "/home/test" } })
+local plugin = test.load({
+    os = "linux",
+    arch = "amd64",
+    env = {
+        HOME = "/home/test",
+        KOTLIN_HOME = "/home/test/.local/share/mise/installs/kotlin//2.4.20-RC\\kotlinc/",
+    },
+})
 local detect = require("detect_kotlin")
 
 -- A minimal fake filesystem: files maps paths to contents, dirs maps a parent
@@ -22,7 +29,11 @@ local files = {}
 local dirs = {}
 
 local function norm(path)
-    return (path or ""):gsub("\\", "/")
+    local normalized = (path or ""):gsub("\\", "/"):gsub("/+", "/")
+    if #normalized > 1 then
+        normalized = normalized:gsub("/+$", "")
+    end
+    return normalized
 end
 
 io.open = function(path, mode)
@@ -187,7 +198,12 @@ local function assert_link(version, path)
 end
 assert_link("2.0.0-RC2", rc)
 assert_link("2.0.0", release)
+-- mise exports the RC as KOTLIN_HOME. Its build.txt only yields the numeric
+-- version, but finding it first must not hide the separate stable compiler.
+assert(os.getenv("KOTLIN_HOME") == "/home/test/.local/share/mise/installs/kotlin//2.4.20-RC\\kotlinc/")
+assert(detect.version_for(mise_rc) == "2.4.20")
 assert_link("2.4.20-RC", mise_rc)
+assert(by_path[mise_rc].note == "pointed to by KOTLIN_HOME")
 assert_link("2.4.20", mise_home)
 
 assert(#found == 12, "aliases and incomplete installs must not be offered")

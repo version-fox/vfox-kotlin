@@ -243,16 +243,33 @@ local function is_vfox_managed(path)
     return p:find("/.vfox/", 1, true) ~= nil or p:find("\\.vfox\\", 1, true) ~= nil
 end
 
+local function normalize_path(path)
+    local normalized = (path or ""):gsub("\\", "/"):gsub("/+", "/")
+    if #normalized > 1 then
+        normalized = normalized:gsub("/+$", "")
+    end
+    return normalized
+end
+
 --- @param fallback_version? string Full asdf or mise directory version, including the pre-release tag.
 local function add_home(path, note, seen, out, fallback_version)
-    if seen[path] then
+    local key = normalize_path(path)
+    local existing = seen[key]
+    if existing then
+        -- KOTLIN_HOME can find this compiler first. Keep its note, but let
+        -- asdf or mise supply the full version before the results are sorted.
+        if fallback_version then
+            existing.version = fallback_version
+            existing.path = path
+        end
         return
     end
     -- Parsing build.txt drops pre-release tags, so prefer the validated directory name.
     local version = fallback_version or detect.version_for(path)
     if version then
-        seen[path] = true
-        table.insert(out, { version = version, path = path, note = note })
+        local entry = { version = version, path = path, note = note }
+        seen[key] = entry
+        table.insert(out, entry)
     end
 end
 
