@@ -39,6 +39,9 @@ vfox use kotlin@2.1.0          # the current shell session
 vfox use --global kotlin@2.1.0 # every new shell
 ```
 
+For projects using SDKMAN, the plugin reads the Kotlin version from
+[`.sdkmanrc`](docs/versions.md#sdkmanrc), for example `kotlin=2.1.0`.
+
 See [versions.md](docs/versions.md) for details, including the checksum
 behaviour of releases before 1.9.0-RC.
 

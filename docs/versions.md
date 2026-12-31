@@ -56,6 +56,25 @@ also adds the Kotlin/Native compiler's `bin` directory when one is installed.
 A shell hook must be active for the variables to be applied; see vfox's
 [quick start](https://vfox.dev/guides/quick-start.html).
 
+### .sdkmanrc
+
+If your project already has an [SDKMAN version file](https://sdkman.io/usage/#env),
+install the named Kotlin version. For example, this file selects Kotlin
+`2.1.0` independently of the Java entry:
+
+```properties
+java=21.0.4-tem
+kotlin=2.1.0
+```
+
+The last nonempty `kotlin=` entry wins after removing whitespace and `#` comments.
+Without one, the file does not select a Kotlin version. vfox enables
+[legacy version files](https://vfox.dev/guides/configuration.html) by default
+and gives `.vfox.toml` priority over `.sdkmanrc`.
+
+With vfox 1.1.1, run `vfox current kotlin` in the project to check the selection.
+In 1.1.0 the shell hook reads the file, but `current` does not show that selection.
+
 ## Kotlin/Native
 
 Kotlin/Native is not part of the `kotlin-compiler` archive: JetBrains publishes

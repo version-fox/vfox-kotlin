@@ -49,3 +49,35 @@ jobs:
           echo "$RUNNER_TEMP/vfox" >> "$GITHUB_PATH"
       - name: Run the offline hook tests with vfox
         run: vfox plugin test .
+
+  # The Linux job above already exercises this file as part of the full suite.
+  sdkmanrc:
+    strategy:
+      matrix:
+        include:
+          - os: windows-latest
+            archive: vfox_1.1.0_windows_x86_64.zip
+            binary: vfox_1.1.0_windows_x86_64/vfox.exe
+            sha256: 1bbec8fffddbb62de0d93030c3f6203c69680662bc65257ca4a5e611cb607d0a
+          - os: macos-latest
+            archive: vfox_1.1.0_macos_aarch64.tar.gz
+            binary: vfox_1.1.0_macos_aarch64/vfox
+            sha256: 9beb733ad636966c6d410c768407c63ffb350106eb23a8151d6fc80b9e84248e
+    runs-on: ${{ matrix.os }}
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - name: Test .sdkmanrc parsing
+        shell: pwsh
+        env:
+          ARCHIVE: ${{ matrix.archive }}
+          BINARY: ${{ matrix.binary }}
+          SHA256: ${{ matrix.sha256 }}
+        run: |
+          $archive = Join-Path $env:RUNNER_TEMP $env:ARCHIVE
+          Invoke-WebRequest "https://github.com/version-fox/vfox/releases/download/v1.1.0/$env:ARCHIVE" -OutFile $archive
+          if ((Get-FileHash $archive -Algorithm SHA256).Hash -ne $env:SHA256) { throw "Unexpected vfox checksum" }
+          tar -xf $archive -C $env:RUNNER_TEMP $env:BINARY
+          if ($LASTEXITCODE) { exit $LASTEXITCODE }
+          & (Join-Path $env:RUNNER_TEMP $env:BINARY) plugin test --file tests/parse_legacy_file_test.lua .

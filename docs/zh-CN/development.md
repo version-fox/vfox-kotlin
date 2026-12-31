@@ -12,6 +12,7 @@ hooks/post_install.lua          空操作
 hooks/env_keys.lua              把 <sdk>/bin 加入 PATH
 hooks/pre_use.lua               空操作
 hooks/detect.lua                vfox link --detect：查找本机已有的编译器
+hooks/parse_legacy_file.lua     读取 .sdkmanrc 中的 Kotlin 版本
 lib/util.lua                    下载 URL 模板和版本比较
 lib/detect_kotlin.lua           扫描根目录、build.txt 版本和编译器目录判定
 tests/*_test.lua                离线 hook 测试，由 vfox plugin test 运行
@@ -45,6 +46,7 @@ vfox 加载 `metadata.lua`，在命令需要时调用 hook，并把 `PLUGIN` 和
 | `vfox use kotlin@latest` | `Available`；vfox 先取第一项但不安装；然后 `PreUse` 和 `EnvKeys` |
 | 带 `latest` 的 `vfox install --all` 或 `vfox exec` | `PreInstall` 收到 `latest`，再通过 `Available` 解析 |
 | `vfox link --detect kotlin` | `Detect` 返回本机已有的编译器 |
+| SDKMAN 项目中的 shell hook | `ParseLegacyFile` 返回 `.sdkmanrc` 中最后一个非空的 `kotlin=` 值，无需查询已安装版本 |
 | shell hook | `EnvKeys` 应用于选中的版本 |
 
 - `Available` 获取发布详情页面并解析 `tbody tr` / `td b`，返回

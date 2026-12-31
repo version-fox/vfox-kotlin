@@ -36,6 +36,9 @@ vfox use kotlin@2.1.0          # 仅当前 shell 会话
 vfox use --global kotlin@2.1.0 # 所有新 shell
 ```
 
+使用 SDKMAN 的项目可以在 [`.sdkmanrc`](docs/zh-CN/versions.md#sdkmanrc)
+中指定 Kotlin 版本，例如 `kotlin=2.1.0`。
+
 详见 [versions.md](docs/zh-CN/versions.md)，包括 1.9.0-RC 之前版本的校验行为。
 
 ## Kotlin/Native

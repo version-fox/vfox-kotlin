@@ -50,6 +50,24 @@ vfox current kotlin             # 当前选中的版本
 `bin` 目录也会加入。要应用这些变量，必须启用 shell hook，参见 vfox 的
 [快速开始](https://vfox.dev/guides/quick-start.html)。
 
+### .sdkmanrc
+
+如果项目已有 [SDKMAN 版本文件](https://sdkman.io/usage/#env)，请先安装其中指定的 Kotlin 版本。
+例如，以下配置选择 Kotlin `2.1.0`，不受 Java 版本影响。
+
+```properties
+java=21.0.4-tem
+kotlin=2.1.0
+```
+
+插件去掉空白字符和 `#` 注释后，取最后一个非空的 `kotlin=` 值。没有这样的配置时，
+该文件不会指定 Kotlin 版本。vfox 默认启用
+[`legacyVersionFile`](https://vfox.dev/guides/configuration.html)。
+同一目录下的 `.vfox.toml` 优先于 `.sdkmanrc`。
+
+使用 vfox 1.1.1 时，可以在项目目录运行 `vfox current kotlin` 查看选择结果。
+在 1.1.0 中，shell hook 会读取该文件，但 `current` 不会显示由它选中的版本。
+
 ## Kotlin/Native
 
 Kotlin/Native 不在 `kotlin-compiler` 归档包中，而是 JetBrains 单独发布的资源。
