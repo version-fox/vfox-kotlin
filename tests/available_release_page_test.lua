@@ -29,7 +29,7 @@ local page = [[
 ]]
 
 local archiveUrl = "https://github.com/JetBrains/kotlin/releases/download/v2.4.21/kotlin-compiler-2.4.21.zip"
-local checksum = "0123456789abcdef"
+local checksum = string.rep("0123456789abcdef", 4)
 
 local plugin = test.load({
     http = function(request)

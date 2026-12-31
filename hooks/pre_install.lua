@@ -15,6 +15,17 @@
 local util = require("util")
 local http = require("http")
 
+-- JetBrains publishes both bare hashes and sha256sum lines with the archive name.
+local function parseChecksum(body, url)
+    local line = body:match("^%s*(.-)%s*$")
+    local digest, filename = line:match("^(%x+)[ \t]+%*?(%S+)$")
+    digest = digest or line
+    if #digest ~= 64 or digest:find("%X") or (filename and filename ~= url:match("[^/]+$")) then
+        error("Invalid checksum for " .. url)
+    end
+    return digest:lower()
+end
+
 -- Only a 404 means an optional Kotlin/Native asset is absent. A failed
 -- request must not silently drop the compiler or skip verification.
 local function nativeAsset(request, url)
@@ -51,7 +62,7 @@ local function nativeAddition(version)
     -- Older releases have no native .sha256; verify when one is published.
     local checksum = nativeAsset(http.get, url .. ".sha256")
     if checksum and checksum.body ~= "" then
-        addition.sha256 = checksum.body
+        addition.sha256 = parseChecksum(checksum.body, url)
     end
     return addition
 end
@@ -87,7 +98,7 @@ function PLUGIN:PreInstall(ctx)
         if err ~= nil or resp.status_code ~= 200 then
             error("Current version checksum not detected.")
         end
-        result.sha256 = resp.body
+        result.sha256 = parseChecksum(resp.body, url)
     end
     local native = nativeAddition(version)
     if native ~= nil then

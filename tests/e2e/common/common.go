@@ -42,6 +42,8 @@ const (
 	// LegacyVersion predates the .sha256 assets; PreInstall installs it
 	// without a checksum. Keeping it in the suite covers both branches.
 	LegacyVersion = "1.8.22"
+	// NamedChecksumVersion includes the archive name in its native checksum.
+	NamedChecksumVersion = "1.9.25"
 
 	// VfoxVersion and VfoxTag pin the release installed in the containers.
 	// 1.1.0 is the release that added the Detect hook used by --detect.

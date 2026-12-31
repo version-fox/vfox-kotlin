@@ -16,13 +16,15 @@ the stock runners (Docker plus Go from `actions/setup-go`). The dev container in
 | `E2E_MAX_JOBS`        | `3`      | Containers (cases) that run at once in one `go test` run    |
 | `E2E_RETRY_ATTEMPTS`  | `3`      | Attempts per network-touching step (10s linear backoff)      |
 
-Each platform runs two cases, one container each:
+Each platform runs up to three cases, one container each:
 
 - the release under test (`KOTLIN_VERSION`) runs every step below;
 - `1.8.22`, the last stable release without a `.sha256` asset, runs steps 1 and 3 only.
   It gets no case of its own when it is the release under test.
+- On amd64, `1.9.25` covers Kotlin/Native checksum files that include a filename.
+  It runs steps 1 and 3 unless it is already the release under test.
 
-With the default `E2E_MAX_JOBS=3` both cases run at once. `E2E_MAX_JOBS=1` runs
+With the default `E2E_MAX_JOBS=3` all cases run at once. `E2E_MAX_JOBS=1` runs
 them one after the other.
 
 ## Linux (Ubuntu)
