@@ -245,10 +245,32 @@ end
 
 local function normalize_path(path)
     local normalized = (path or ""):gsub("\\", "/"):gsub("/+", "/")
-    if #normalized > 1 then
-        normalized = normalized:gsub("/+$", "")
+    local drive = normalized:match("^(%a:)") or ""
+    if drive ~= "" then
+        normalized = normalized:sub(3)
     end
-    return normalized
+    local absolute = normalized:sub(1, 1) == "/"
+    local segments = {}
+    for segment in normalized:gmatch("[^/]+") do
+        if segment == ".." then
+            if #segments > 0 and segments[#segments] ~= ".." then
+                table.remove(segments)
+            elseif not absolute then
+                table.insert(segments, segment)
+            end
+        elseif segment ~= "." then
+            table.insert(segments, segment)
+        end
+    end
+    local result = table.concat(segments, "/")
+    if absolute then
+        result = "/" .. result
+    end
+    result = drive .. result
+    if RUNTIME and RUNTIME.osType == "windows" then
+        result = result:lower()
+    end
+    return result
 end
 
 --- @param fallback_version? string Full asdf or mise directory version, including the pre-release tag.

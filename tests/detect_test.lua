@@ -18,7 +18,7 @@ local plugin = test.load({
     arch = "amd64",
     env = {
         HOME = "/home/test",
-        KOTLIN_HOME = "/home/test/.local/share/mise/installs/kotlin//2.4.20-RC\\kotlinc/",
+        KOTLIN_HOME = "/home/test/.local/share/mise/installs/kotlin//2.4.20-RC\\kotlinc/./bin/..",
     },
 })
 local detect = require("detect_kotlin")
@@ -30,10 +30,20 @@ local dirs = {}
 
 local function norm(path)
     local normalized = (path or ""):gsub("\\", "/"):gsub("/+", "/")
-    if #normalized > 1 then
-        normalized = normalized:gsub("/+$", "")
+    local segments = {}
+    for segment in normalized:gmatch("[^/]+") do
+        if segment == ".." then
+            if #segments > 0 and segments[#segments] ~= ".." then
+                table.remove(segments)
+            else
+                table.insert(segments, segment)
+            end
+        elseif segment ~= "." then
+            table.insert(segments, segment)
+        end
     end
-    return normalized
+    local result = table.concat(segments, "/")
+    return normalized:sub(1, 1) == "/" and "/" .. result or result
 end
 
 io.open = function(path, mode)
@@ -200,7 +210,7 @@ assert_link("2.0.0-RC2", rc)
 assert_link("2.0.0", release)
 -- mise exports the RC as KOTLIN_HOME. Its build.txt only yields the numeric
 -- version, but finding it first must not hide the separate stable compiler.
-assert(os.getenv("KOTLIN_HOME") == "/home/test/.local/share/mise/installs/kotlin//2.4.20-RC\\kotlinc/")
+assert(os.getenv("KOTLIN_HOME") == "/home/test/.local/share/mise/installs/kotlin//2.4.20-RC\\kotlinc/./bin/..")
 assert(detect.version_for(mise_rc) == "2.4.20")
 assert_link("2.4.20-RC", mise_rc)
 assert(by_path[mise_rc].note == "pointed to by KOTLIN_HOME")

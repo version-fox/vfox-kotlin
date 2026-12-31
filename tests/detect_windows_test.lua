@@ -20,6 +20,7 @@ local plugin = test.load({
         USERPROFILE = "C:\\Users\\John Doe",
         ProgramFiles = "C:\\Program Files",
         LOCALAPPDATA = "D:\\Local Data",
+        KOTLIN_HOME = "d:/local data/MiSe/installs/kotlin/2.4.20-RC/kotlinc/./bin/..",
     },
 })
 local detect = require("detect_kotlin")
@@ -31,7 +32,29 @@ local files = {}
 local dirs = {}
 
 local function norm(path)
-    return (path or ""):gsub("\\", "/")
+    local normalized = (path or ""):gsub("\\", "/"):gsub("/+", "/"):lower()
+    local drive = normalized:match("^(%a:)") or ""
+    if drive ~= "" then
+        normalized = normalized:sub(3)
+    end
+    local absolute = normalized:sub(1, 1) == "/"
+    local segments = {}
+    for segment in normalized:gmatch("[^/]+") do
+        if segment == ".." then
+            if #segments > 0 and segments[#segments] ~= ".." then
+                table.remove(segments)
+            elseif not absolute then
+                table.insert(segments, segment)
+            end
+        elseif segment ~= "." then
+            table.insert(segments, segment)
+        end
+    end
+    local result = table.concat(segments, "/")
+    if absolute then
+        result = "/" .. result
+    end
+    return drive .. result
 end
 
 io.open = function(path, mode)
@@ -91,8 +114,10 @@ add_compiler(system, "1.9.24")
 
 local mise = assert(os.getenv("LOCALAPPDATA")) .. "\\mise\\installs\\kotlin"
 local nested = mise .. "\\2.4.20\\kotlinc"
-dirs[norm(mise)] = { "2.4.20", "latest" }
+local mise_rc = mise .. "\\2.4.20-RC\\kotlinc"
+dirs[norm(mise)] = { "2.4.20", "2.4.20-RC", "latest" }
 add_compiler(nested, "2.4.20")
+add_compiler(mise_rc, "2.4.20-RC")
 add_compiler(mise .. "\\latest\\kotlinc", "2.4.20")
 
 -- Keep finding flat installs in the original profile-relative location.
@@ -109,7 +134,8 @@ end
 assert(versions["2.0.0"] == sdkman, "SDKMAN compiler under a spaced path was not found")
 assert(versions["1.9.24"] == system, "system compiler in Program Files was not found")
 assert(versions["2.4.20"] == nested, "mise's version\\kotlinc under LOCALAPPDATA was not detected")
+assert(versions["2.4.20-RC"] == mise_rc, "KOTLIN_HOME with dot segments or different casing lost the mise pre-release")
 assert(versions["2.1.0"] == flat, "the flat compiler home takes precedence")
-assert(#found == 4, "a mise alias or a second home for the same install was included")
+assert(#found == 5, "a mise alias or a second home for the same install was included")
 
 print("PASS: Detect finds compilers on Windows, including spaced paths")
