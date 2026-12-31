@@ -53,8 +53,9 @@ compiler home when it holds both a `bin/kotlinc` launcher (or `kotlinc.bat`
 on Windows) and a `build.txt` or `lib/kotlin-compiler.jar`. If `build.txt` is
 missing, the version is taken from the directory name if that starts with one,
 such as `2.0.0` or `2.0.0-system`. For an asdf or mise home named `kotlinc`,
-the parent directory supplies that version. A home with neither is skipped.
-Results are deduplicated and sorted by version, so the list is stable.
+the full parent directory name is used, so `2.0.0-RC2/kotlinc` is named
+`2.0.0-RC2`, not `2.0.0`. A home with neither is skipped. Results are
+deduplicated and sorted by version, so the list is stable.
 
 ## Linking by hand
 

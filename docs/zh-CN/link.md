@@ -42,7 +42,8 @@ vfox link --detect -y kotlin
 或 `2.0.0`。一个目录只有同时包含 `bin/kotlinc` 启动脚本（Windows 上是
 `kotlinc.bat`）和 `build.txt` 或 `lib/kotlin-compiler.jar` 时才算编译器目录。
 如果没有 `build.txt`，则使用以版本号开头的目录名（如 `2.0.0` 或 `2.0.0-system`）中的版本。
-对于 asdf 和 mise 安装的 `kotlinc` 子目录，版本取自其父目录名。两者都没有的目录会被跳过。
+对于 asdf 和 mise 安装的 `kotlinc` 子目录，取完整的父目录名作为版本，例如
+`2.0.0-RC2/kotlinc` 对应 `2.0.0-RC2`，而不是 `2.0.0`。两者都没有的目录会被跳过。
 结果会去重并按版本排序，因此列表是稳定的。
 
 ## 手工纳入

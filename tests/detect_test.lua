@@ -111,10 +111,21 @@ add_compiler(mise_home, "2.4.20")
 add_child(asdf, "2.3.10")
 add_compiler(asdf_home, "2.3.10")
 -- With only a launcher and jar, the version comes from the parent of kotlinc.
-local no_build = asdf .. "/2.4.0-RC/kotlinc"
-add_child(asdf, "2.4.0-RC")
-files[no_build .. "/bin/kotlinc"] = "#!/bin/sh\n"
-files[no_build .. "/lib/kotlin-compiler.jar"] = "jar"
+local function add_without_build(version)
+    local path = asdf .. "/" .. version .. "/kotlinc"
+    add_child(asdf, version)
+    files[path .. "/bin/kotlinc"] = "#!/bin/sh\n"
+    files[path .. "/lib/kotlin-compiler.jar"] = "jar"
+    return path
+end
+local no_build = add_without_build("2.4.0-RC")
+local beta = add_without_build("2.0.0-Beta3")
+local stable = add_without_build("2.0.21")
+-- vfox keeps only the first path for each version. The RC must not hide the release.
+local rc = add_without_build("2.0.0-RC2")
+local release = asdf .. "/2.0.0/kotlinc"
+add_child(asdf, "2.0.0")
+add_compiler(release, "2.0.0")
 for _, alias in ipairs({ "2", "2.4", "latest" }) do
     add_child(mise, alias)
     add_compiler(mise .. "/" .. alias .. "/kotlinc", "2.4.20")
@@ -139,8 +150,11 @@ assert(not detect.kotlin_home("/usr/share"))
 
 local found = plugin:Detect({})
 local by_path = {}
+local first_by_version = {}
 for _, entry in ipairs(found) do
+    assert(not by_path[entry.path], "duplicate compiler path: " .. entry.path)
     by_path[entry.path] = entry
+    first_by_version[entry.version] = first_by_version[entry.version] or entry.path
 end
 assert(by_path[sdkman] ~= nil, "SDKMAN compiler was not detected")
 assert(by_path[sdkman].version == "2.0.0")
@@ -158,13 +172,17 @@ assert(by_path[mise_home], "mise's version/kotlinc was not detected")
 assert(by_path[mise_home].note == "installed by mise")
 assert(by_path[asdf_home], "asdf's version/kotlinc was not detected")
 assert(by_path[asdf_home].note == "installed by asdf")
-assert(by_path[no_build] and by_path[no_build].version == "2.4.0", "missing parent version fallback")
-assert(#found == 6, "aliases and incomplete installs must not be offered")
+assert(by_path[no_build] and by_path[no_build].version == "2.4.0-RC", "missing RC suffix in parent version")
+assert(by_path[beta] and by_path[beta].version == "2.0.0-Beta3")
+assert(by_path[stable] and by_path[stable].version == "2.0.21")
+assert(first_by_version["2.0.0-RC2"] == rc, "the RC must keep its own version")
+assert(first_by_version["2.0.0"] == release, "the RC must not replace the release")
+assert(#found == 10, "aliases and incomplete installs must not be offered")
 assert(found[1].version == "1.9.24", "results must be sorted by version")
-assert(found[2].version == "2.0.0")
-assert(found[3].path == asdf_home and found[3].version == "2.3.10")
-assert(found[4].path == no_build)
-assert(found[5].path == mise_home and found[5].version == "2.4.20")
-assert(found[6].version == "2.5.0")
+assert(found[6].path == stable)
+assert(found[7].path == asdf_home and found[7].version == "2.3.10")
+assert(found[8].path == no_build)
+assert(found[9].path == mise_home and found[9].version == "2.4.20")
+assert(found[10].version == "2.5.0")
 
 print("PASS: Detect finds and sorts compilers on Linux")

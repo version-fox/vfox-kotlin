@@ -260,11 +260,11 @@ end
 local function find_versioned(root, note, seen, out)
     for _, dir in ipairs(detect.list_children(root)) do
         local name = dir:match("[/\\]([^/\\]+)$") or ""
-        local version = name:match("^%d+%.%d+%.%d+$") or name:match("^(%d+%.%d+%.%d+)%-[%w.-]+$")
-        if version then
+        if name:match("^%d+%.%d+%.%d+$") or name:match("^%d+%.%d+%.%d+%-[%w.-]+$") then
             for _, home in ipairs({ dir, detect.join(dir, "kotlinc") }) do
                 if detect.kotlin_home(home) then
-                    add_home(home, note, seen, out, version)
+                    -- Keep the full parent name: vfox treats 2.0.0-RC2 and 2.0.0 as distinct versions.
+                    add_home(home, note, seen, out, name)
                     break
                 end
             end
