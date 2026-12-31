@@ -247,31 +247,22 @@ local function normalize_path(path)
     local normalized = (path or ""):gsub("\\", "/"):gsub("/+", "/")
     local windows = RUNTIME and RUNTIME.osType == "windows"
     if not windows then
-        local has_dot_segment = false
-        for segment in normalized:gmatch("[^/]+") do
-            if segment == "." or segment == ".." then
-                has_dot_segment = true
-                break
+        local handle = io.popen("cd -P " .. shell_quote(path) .. " 2>/dev/null && pwd -P", "r")
+        if handle then
+            local resolved
+            if handle.lines then
+                for line in handle:lines() do
+                    resolved = line
+                    break
+                end
+            elseif handle.read then
+                resolved = handle:read("*l")
             end
-        end
-        if has_dot_segment then
-            local handle = io.popen("cd -P " .. shell_quote(path) .. " 2>/dev/null && pwd -P", "r")
-            if handle then
-                local resolved
-                if handle.lines then
-                    for line in handle:lines() do
-                        resolved = line
-                        break
-                    end
-                elseif handle.read then
-                    resolved = handle:read("*l")
-                end
-                if handle.close then
-                    handle:close()
-                end
-                if resolved and resolved ~= "" then
-                    normalized = resolved:gsub("\\", "/"):gsub("/+", "/")
-                end
+            if handle.close then
+                handle:close()
+            end
+            if resolved and resolved ~= "" then
+                normalized = resolved:gsub("\\", "/"):gsub("/+", "/")
             end
         end
     end

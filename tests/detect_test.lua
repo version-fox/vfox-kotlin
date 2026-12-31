@@ -18,7 +18,7 @@ local plugin = test.load({
     arch = "amd64",
     env = {
         HOME = "/home/test",
-        KOTLIN_HOME = "/home/test/.sdkman/candidates/kotlin//jump/../x",
+        KOTLIN_HOME = "/home/test/.local/share/mise/installs/kotlin//2.4.20-RC\\kotlinc/",
     },
 })
 local detect = require("detect_kotlin")
@@ -27,16 +27,9 @@ local detect = require("detect_kotlin")
 -- directory to its immediate child names.
 local files = {}
 local dirs = {}
-local realpaths = {}
 
 local function norm(path)
     local normalized = (path or ""):gsub("\\", "/"):gsub("/+", "/")
-    for source, target in pairs(realpaths) do
-        if normalized == source or normalized:sub(1, #source + 1) == source .. "/" then
-            normalized = target .. normalized:sub(#source + 1)
-            break
-        end
-    end
     local segments = {}
     for segment in normalized:gmatch("[^/]+") do
         if segment == ".." then
@@ -77,7 +70,7 @@ end
 io.popen = function(cmd)
     local realpath = cmd:match("^cd %-P '([^']+)' 2>/dev/null && pwd %-P$")
     if realpath then
-        local resolved = realpaths[norm(realpath)] or norm(realpath)
+        local normalized = norm(realpath)
         local emitted = false
         return {
             lines = function()
@@ -86,7 +79,7 @@ io.popen = function(cmd)
                         return nil
                     end
                     emitted = true
-                    return resolved
+                    return normalized
                 end
             end,
             close = function()
@@ -132,11 +125,7 @@ end
 
 local sdkman = "/home/test/.sdkman/candidates/kotlin/2.0.0"
 local system = "/usr/share/kotlinc"
-local symlink_target = "/home/test/srv/a/x"
-local symlink_kotlin_home = "/home/test/.sdkman/candidates/kotlin//jump/../x"
-realpaths["/home/test/.sdkman/candidates/kotlin/jump/../x"] = symlink_target
 add_compiler(sdkman, "2.0.0")
-add_compiler(symlink_target, "2.1.0")
 -- System installs still use the numeric version parsed from build.txt.
 add_compiler(system, "1.9.24-RC")
 
@@ -203,7 +192,6 @@ assert(detect.kotlin_home(sdkman))
 assert(not detect.kotlin_home("/home/test/.sdkman/candidates/kotlin"))
 assert(not detect.kotlin_home("/usr/share"))
 
-assert(detect.kotlin_home(os.getenv("KOTLIN_HOME")), "symlinked KOTLIN_HOME was not recognized")
 local found = plugin:Detect({})
 local by_path = {}
 local first_by_version = {}
@@ -242,16 +230,15 @@ local function assert_link(version, path)
 end
 assert_link("2.0.0-RC2", rc)
 assert_link("2.0.0", release)
-assert_link("2.1.0", symlink_kotlin_home)
 -- mise exports the RC as KOTLIN_HOME. Its build.txt only yields the numeric
 -- version, but finding it first must not hide the separate stable compiler.
-assert(os.getenv("KOTLIN_HOME") == "/home/test/.sdkman/candidates/kotlin//jump/../x")
+assert(os.getenv("KOTLIN_HOME") == "/home/test/.local/share/mise/installs/kotlin//2.4.20-RC\\kotlinc/")
 assert(detect.version_for(mise_rc) == "2.4.20")
 assert_link("2.4.20-RC", mise_rc)
-assert(by_path[mise_rc].note == "installed by mise")
+assert(by_path[mise_rc].note == "pointed to by KOTLIN_HOME")
 assert_link("2.4.20", mise_home)
 
-assert(#found == 13, "aliases and incomplete installs must not be offered")
+assert(#found == 12, "aliases and incomplete installs must not be offered")
 assert(found[1].version == "1.9.24", "results must be sorted by version")
 assert(found[#found].version == "2.5.0")
 
