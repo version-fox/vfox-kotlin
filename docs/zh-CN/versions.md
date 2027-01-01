@@ -65,6 +65,9 @@ kotlin=2.1.0
 [`legacyVersionFile`](https://vfox.dev/guides/configuration.html)。
 同一目录下的 `.vfox.toml` 优先于 `.sdkmanrc`。
 
+要让 shell hook 在切换目录或编辑 `.sdkmanrc` 后自动更新选中的 Kotlin 版本，
+需要 vfox 1.1.0 或更新版本。在 vfox 1.0.x 中，shell 可能会沿用最初选中的版本。
+
 使用 vfox 1.1.1 时，可以在项目目录运行 `vfox current kotlin` 查看选择结果。
 在 1.1.0 中，shell hook 会读取该文件，但 `current` 不会显示由它选中的版本。
 

@@ -72,6 +72,10 @@ Without one, the file does not select a Kotlin version. vfox enables
 [legacy version files](https://vfox.dev/guides/configuration.html) by default
 and gives `.vfox.toml` priority over `.sdkmanrc`.
 
+The shell hook needs vfox 1.1.0 or later to update the selected Kotlin version
+when you change directories or edit `.sdkmanrc`. With vfox 1.0.x, the shell
+may keep the first version it selected.
+
 With vfox 1.1.1, run `vfox current kotlin` in the project to check the selection.
 In 1.1.0 the shell hook reads the file, but `current` does not show that selection.
 
