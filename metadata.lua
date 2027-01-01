@@ -38,6 +38,7 @@ NOTE:
 -- vfox gained in 1.0.0; older runtimes would silently install only the JVM
 -- compiler and leave kotlinc-native missing.
 PLUGIN.minRuntimeVersion = "1.0.0"
+PLUGIN.legacyFilenames = { ".sdkmanrc" }
 --[[
 NOTE:
     If configured, vfox will check for updates to the plugin at this address,

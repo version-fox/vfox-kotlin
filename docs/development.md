@@ -12,6 +12,7 @@ hooks/post_install.lua          no-op
 hooks/env_keys.lua              adds <sdk>/bin to PATH
 hooks/pre_use.lua               no-op
 hooks/detect.lua                vfox link --detect: find compilers already installed
+hooks/parse_legacy_file.lua     read the Kotlin version from .sdkmanrc
 lib/util.lua                    download URL template and version comparison
 lib/detect_kotlin.lua           scanning roots, build.txt version and compiler home checks
 tests/*_test.lua                offline hook tests, run by vfox plugin test
@@ -46,6 +47,7 @@ vfox loads `metadata.lua`, calls a hook when a command needs it, and puts
 | `vfox use kotlin@latest` | `Available`; vfox resolves the first entry but does not install it; then `PreUse` and `EnvKeys` |
 | `vfox install --all` or `vfox exec` with `latest` | `PreInstall` receives `latest` and resolves it through `Available` |
 | `vfox link --detect kotlin` | `Detect` returns compilers already on the machine |
+| a shell hook in an SDKMAN project | `ParseLegacyFile` returns the last nonempty `kotlin=` value from `.sdkmanrc` without consulting the installed versions |
 | a shell hook | `EnvKeys` for the selected version |
 
 - `Available` fetches the release details page and parses `tbody tr` / `td b`.
