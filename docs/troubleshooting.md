@@ -11,6 +11,27 @@ shell hook. Hook vfox into your shell with `vfox activate`: for bash, add
 check that a version is selected with `vfox current kotlin` and that the
 variables are exported with `vfox env -s bash` (or your shell).
 
+## Kotlin on PATH
+
+If `vfox current kotlin` shows the version you selected but `kotlinc -version`
+reports a different one, run `vfox doctor kotlin`. A `path.shadowed` warning
+names the directory that supplies `kotlin` or `kotlinc` first. Starting with
+vfox 1.1.1, the warning can also suggest a fix for that installation.
+
+To keep both installations, adjust your shell startup file so vfox comes
+first on `PATH`. With SDKMAN!, put the `vfox activate` line **after** the
+SDKMAN! initialization block. With mise or asdf, check the order of the shim
+directories and any version-specific `bin` directories.
+
+If you no longer need the other copy, replace `<version>` with the version
+installed by that manager and use the matching command.
+
+- SDKMAN! — `sdk uninstall kotlin <version>`
+- mise — `mise uninstall kotlin@<version>`
+- asdf — `asdf uninstall kotlin <version>`
+
+Open a new shell and run `vfox doctor kotlin` and `kotlinc -version` again.
+
 ## `kotlinc-native: command not found`
 
 Kotlin/Native is a separate release asset and is only bundled when JetBrains

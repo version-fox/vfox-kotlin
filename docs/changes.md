@@ -6,6 +6,8 @@ What changed in each release. GitHub's release pages list the pull requests.
 
 ## Unreleased
 
+- When Kotlin from SDKMAN!, mise or asdf comes first on [PATH](troubleshooting.md#kotlin-on-path), vfox 1.1.1 and later suggest how to resolve the conflict ([#33](https://github.com/version-fox/vfox-kotlin/issues/33)).
+
 - Read the Kotlin version from SDKMAN's `.sdkmanrc` ([#30](https://github.com/version-fox/vfox-kotlin/issues/30)).
 - Kotlin 1.9.23, 1.9.24 and 1.9.25 now pass the Kotlin/Native digest to vfox without the filename that JetBrains includes in the checksum file ([#27](https://github.com/version-fox/vfox-kotlin/issues/27)).
 - A releases page without any `X.Y.Z` release now reports an error naming the page. vfox can retry instead of caching an empty list.

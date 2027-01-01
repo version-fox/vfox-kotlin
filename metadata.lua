@@ -39,6 +39,27 @@ NOTE:
 -- compiler and leave kotlinc-native missing.
 PLUGIN.minRuntimeVersion = "1.0.0"
 PLUGIN.legacyFilenames = { ".sdkmanrc" }
+
+-- vfox matches each substring separately, without converting path separators.
+local pathHelp = PLUGIN.homepage .. "/blob/main/docs/troubleshooting.md#kotlin-on-path"
+local miseHint = "Move mise after vfox in PATH or run `mise uninstall kotlin@<version>`."
+PLUGIN.shadowHints = {
+    {
+        match = "sdkman",
+        message = "Activate vfox after the SDKMAN! init lines or run `sdk uninstall kotlin <version>`.",
+        url = pathHelp,
+    },
+    { match = "/mise/shims", message = miseHint, url = pathHelp },
+    { match = "/mise/installs", message = miseHint, url = pathHelp },
+    { match = "\\mise\\shims", message = miseHint, url = pathHelp },
+    { match = "\\mise\\installs", message = miseHint, url = pathHelp },
+    {
+        match = "asdf",
+        message = "Move asdf shims after vfox in PATH or run `asdf uninstall kotlin <version>`.",
+        url = pathHelp,
+    },
+}
+
 --[[
 NOTE:
     If configured, vfox will check for updates to the plugin at this address,
