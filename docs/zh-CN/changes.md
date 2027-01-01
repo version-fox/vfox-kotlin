@@ -6,6 +6,8 @@
 
 ## 未发布
 
+- 当 SDKMAN!、mise 或 asdf 安装的 Kotlin 在 [PATH](troubleshooting.md#path-中的-kotlin) 中排在前面时，vfox 1.1.1 及以上版本会给出相应的处理建议（[#33](https://github.com/version-fox/vfox-kotlin/issues/33)）。
+
 - 支持从 SDKMAN 的 `.sdkmanrc` 读取 Kotlin 版本（[#30](https://github.com/version-fox/vfox-kotlin/issues/30)）。
 - 安装 Kotlin 1.9.23、1.9.24 和 1.9.25 时，现在只向 vfox 传递 Kotlin/Native 的摘要，去掉了 JetBrains 在校验文件中附带的文件名（[#27](https://github.com/version-fox/vfox-kotlin/issues/27)）。
 - 发布页没有任何 `X.Y.Z` 发布版本时会报错并给出页面地址，vfox 可以重试，不会缓存空列表。

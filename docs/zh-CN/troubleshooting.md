@@ -9,6 +9,24 @@
 其他 shell 请参照[快速开始](https://vfox.dev/guides/quick-start.html)。然后用
 `vfox current kotlin` 检查是否已选中版本，用 `vfox env -s bash`（或你的 shell）查看导出的变量。
 
+## PATH 中的 Kotlin
+
+如果 `vfox current kotlin` 显示的是你选定的版本，`kotlinc -version` 显示的却是另一个版本，
+请运行 `vfox doctor kotlin`。`path.shadowed` 警告会指出哪个目录中的 `kotlin` 或 `kotlinc`
+排在了前面。从 vfox 1.1.1 起，警告还可以针对该安装来源给出处理建议。
+
+想保留两套 Kotlin，可以调整 shell 启动文件，让 vfox 的目录排在 `PATH` 前面。
+使用 SDKMAN! 时，把 `vfox activate` 那一行移到 SDKMAN! 初始化代码**之后**。
+使用 mise 或 asdf 时，检查 shims 目录以及具体版本的 `bin` 目录在 `PATH` 中的顺序。
+
+如果不再需要另一套 Kotlin，把 `<version>` 替换为对应工具安装的版本号，选择相应的命令卸载。
+
+- SDKMAN! — `sdk uninstall kotlin <version>`
+- mise — `mise uninstall kotlin@<version>`
+- asdf — `asdf uninstall kotlin <version>`
+
+重新打开 shell，再运行 `vfox doctor kotlin` 和 `kotlinc -version` 确认。
+
 ## `kotlinc-native: command not found`
 
 Kotlin/Native 是单独的发布资源，只有当 JetBrains 为主机提供预编译编译器时才会附带
